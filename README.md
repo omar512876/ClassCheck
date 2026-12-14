@@ -1,8 +1,8 @@
-# ALL in ONE AI-detector
+# ClassCheck
 
 ## Description
 
-This is a small web app I built with Python and Flask. You paste a piece of text, and it tells you how likely it is that the text was written by an AI. It does this with two different detectors and shows you a separate score from each one, for example "72% likely AI". The score is green when it's low, orange in the middle and red when it's high.
+ClassCheck is a web app for teachers, built with Python and Flask. A teacher creates a classroom, adds students and assignments, and captures each student's work — typed in, or photographed and read with OCR, then confirmed by the teacher. ClassCheck analyzes every submission with AI-text detectors and shows a separate score from each detector, for example "72% likely AI", with the score green when it's low, orange in the middle and red when it's high. Reports put students in rows and assignments in columns so a teacher can review a whole class at once, compare each student with their own earlier work, and see where the detectors disagree. These scores are indicators, not proof. There is also a quick check for pasting a single piece of text.
 
 ## The two detectors
 
@@ -41,7 +41,7 @@ I did it this way because the two detectors are very different inside, but the r
 3. Generate a strong Flask secret with `python -c "import secrets; print(secrets.token_hex(32))"`.
 4. Generate a Fernet key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 5. Copy `.env.example` to `.env` and set the generated `SECRET_KEY`, `DETECTOR_SECRET_KEY`, `DATABASE_URL`, `SUPABASE_URL`, `APP_BASE_URL`, `SUPABASE_AUTH_REDIRECT_URL`, and either `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEY`. The app rejects a missing or invalid detector key, rejects Flask secrets shorter than 32 bytes, and runs with debug disabled.
-6. From the project folder, run `flask --app app run` and open the link.
+6. From the `classcheck` folder, run `flask --app app run` and open the link.
 
 ## Authentication
 
