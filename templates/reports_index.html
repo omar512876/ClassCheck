@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+
+{% block title %}Reports{% endblock %}
+{% block main_width %}site-main--wide{% endblock %}
+
+{% block main %}
+    <div class="page-heading page-heading--row">
+        <div>
+            <h1 class="page-title">Reports</h1>
+            <p class="lead">One grid per class. Open a cell, a student or an assignment without leaving the page.</p>
+        </div>
+        <div class="heading-actions">
+            <a class="button button--secondary" href="{{ url_for('assignments.index') }}">Assignments</a>
+        </div>
+    </div>
+
+    <p class="report-note" role="note">
+        <strong>Indicators, not proof.</strong>
+        AI signal scores can be wrong, especially on short text and writing by non-native English speakers.
+        Compare each student with their own earlier work.
+    </p>
+
+    {% if classrooms %}
+        <div class="table-paper">
+            <div class="table-scroll">
+                <table class="classroom-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Class</th>
+                            <th scope="col">Year</th>
+                            <th scope="col">Students</th>
+                            <th scope="col">Assignments</th>
+                            <th scope="col">Report</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in classrooms %}
+                            <tr>
+                                <th scope="row">{{ c.name }}</th>
+                                <td data-label="Year">{{ c.school_year or "-" }}</td>
+                                <td data-label="Students"><span class="count-badge">{{ c.student_count }}</span></td>
+                                <td data-label="Assignments"><span class="count-badge">{{ c.assignment_count }}</span></td>
+                                <td class="table-action" data-label="Report">
+                                    <a class="button button--small" href="{{ url_for('reports.class_page', classroom_id=c.id) }}">Open report</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h2>No classes yet</h2>
+            <p class="muted">Create a class first, then its report will appear here.</p>
+            <a class="button" href="{{ url_for('add_classroom') }}">Add a class</a>
+        </div>
+    {% endif %}
+{% endblock %}

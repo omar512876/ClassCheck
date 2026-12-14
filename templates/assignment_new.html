@@ -23,6 +23,11 @@
                 <input id="title" name="title" type="text" maxlength="200" required value="{{ title }}"
                        placeholder="e.g. Essay: climate change" autocomplete="off">
             </div>
+            <div class="field-group">
+                <label for="due_date">Due date <span class="muted">(optional)</span></label>
+                <input id="due_date" name="due_date" type="date" value="{{ due_date }}">
+                <p class="field-hint">Reports use the due date to order assignments and mark work handed in late.</p>
+            </div>
 
             <fieldset class="field-group choice-group">
                 <legend>Classrooms</legend>

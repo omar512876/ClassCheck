@@ -3,6 +3,7 @@
 Flow: new assignment -> capture photos per student -> analyze -> report.
 Every route re-checks that the logged-in teacher owns the assignment.
 """
+from datetime import date
 from itertools import groupby
 
 from flask import (
@@ -10,7 +11,9 @@ from flask import (
     session, url_for,
 )
 
+import analysis_runs
 import ocr
+import rollups
 import scoring
 from api_detectors import ApiDetector, DetectorConfigurationError, allow_teacher_call, parse_detector_url
 from helpers import apology, execute_many, login_required, query
@@ -187,7 +190,7 @@ def process_submission(sub, detectors, custom_detectors=None):
         if not scoring.clean_text(text):
             raise ProcessingError("No confirmed readable text was found. Review the transcript or type it in.")
 
-        results, truncated = scoring.run_detectors(detectors, text)
+        results, truncated, segments = scoring.run_detectors_detailed(detectors, text)
         if custom_detectors is None:
             custom_detectors = selected_custom_detectors(sub["assignment_id"])
         for row in custom_detectors:
@@ -232,7 +235,8 @@ def process_submission(sub, detectors, custom_detectors=None):
                 UPDATE submissions
                 SET status = 'analyzed', ocr_text = %s, ocr_confidence = %s, word_count = %s,
                     overall_score = %s, band = %s, confidence = %s, notes = %s,
-                    error = NULL, analyzed_at = now()
+                    error = NULL, analyzed_at = now(),
+                    submitted_at = COALESCE(submitted_at, now())
                 WHERE id = %s
                 """,
                 (text, confidence, summary["words"], summary["average"], summary["band"],
@@ -248,6 +252,21 @@ def process_submission(sub, detectors, custom_detectors=None):
              r.get("source") or "Built-in"),
         ))
     execute_many(statements)
+
+    # Append an immutable run (and refresh the derived rollups) for successful
+    # analyses. Failures here must not lose the legacy result that was just saved.
+    if not failure_message:
+        try:
+            run_id = analysis_runs.record_run(
+                sub_id, summary, results + custom_results, segments, truncated,
+                query_fn=query, execute_many_fn=execute_many,
+            )
+            if run_id:
+                rollups.rebuild_for_submission(sub_id)
+        except Exception:
+            current_app.logger.warning(
+                "Could not record an analysis run for submission %s", sub_id, exc_info=True,
+            )
     return not failure_message, failure_message or ""
 
 
@@ -313,18 +332,26 @@ def new():
     custom_detectors = available_custom_detectors()
     if request.method == "POST":
         title = " ".join((request.form.get("title") or "").split())
+        due_date = (request.form.get("due_date") or "").strip()
+        parsed_due = None
         picked = {int(v) for v in request.form.getlist("classroom_ids") if v.isdecimal() and len(v) < 19}
         raw_detector_ids = request.form.getlist("custom_detector_ids")
         requested_detector_ids = parse_detector_ids(raw_detector_ids)
         error = None
-        if not title:
-            error = "Give the assignment a title."
-        elif len(title) > MAX_TITLE:
-            error = f"The title can be at most {MAX_TITLE} characters."
-        else:
-            owned = [c["id"] for c in classrooms if c["id"] in picked]  # ignores ids that aren't yours
-            if not owned:
-                error = "Choose at least one classroom."
+        if due_date:
+            try:
+                parsed_due = date.fromisoformat(due_date)
+            except ValueError:
+                error = "Enter a valid due date."
+        if not error:
+            if not title:
+                error = "Give the assignment a title."
+            elif len(title) > MAX_TITLE:
+                error = f"The title can be at most {MAX_TITLE} characters."
+            else:
+                owned = [c["id"] for c in classrooms if c["id"] in picked]  # ignores ids that aren't yours
+                if not owned:
+                    error = "Choose at least one classroom."
         picked_detectors = set()
         if not error and requested_detector_ids is None:
             error = "Choose only your enabled detectors."
@@ -348,6 +375,7 @@ def new():
                 classrooms=classrooms,
                 custom_detectors=custom_detectors,
                 title=title,
+                due_date=due_date,
                 picked=picked,
                 picked_detectors=picked_detectors,
             ), 400
@@ -355,7 +383,7 @@ def new():
         rows = query(
             """
             WITH a AS (
-                INSERT INTO assignments (teacher_id, title) VALUES (%s, %s) RETURNING id
+                INSERT INTO assignments (teacher_id, title, due_date) VALUES (%s, %s, %s) RETURNING id
             ), links AS (
                 INSERT INTO assignment_classrooms (assignment_id, classroom_id)
                 SELECT a.id, c.id FROM a, classrooms c WHERE c.id = ANY(%s) AND c.teacher_id = %s
@@ -374,7 +402,7 @@ def new():
             SELECT id FROM a
             """,
             (
-                session["user_id"], title, owned, session["user_id"],
+                session["user_id"], title, parsed_due, owned, session["user_id"],
                 list(picked_detectors), session["user_id"],
             ),
         )
@@ -385,6 +413,7 @@ def new():
         classrooms=classrooms,
         custom_detectors=custom_detectors,
         title="",
+        due_date="",
         picked=set(),
         picked_detectors=set(),
     )

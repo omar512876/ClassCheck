@@ -123,6 +123,39 @@ Long texts are checked in chunks (up to about 12,000 characters) instead of only
 
 For an existing deployment, run `migrations/002_temporary_ocr.sql` after `001_assignments.sql` and before serving requests with this release. The migration removes old page filename references and unconfirmed photo submissions; application startup deletes legacy random-name JPEG files from its old `instance/uploads/` tree.
 
+## Reports
+
+**Reports** (`/reports`) is one interactive grid per class. Rows are students, columns are assignments, every cell is one submission. The same report shell and the same JSON envelope (`header`, `summary`, `breakdown`, `items`, `meta`) power every scope:
+
+- `GET /api/reports/<scope>/<id>` where scope is `class`, `assignment`, `student` or `submission` (login required; reports are limited to the teacher who owns the class).
+- Click a cell for the submission report (segments, each detector side by side, run history and the student's own earlier-work comparison), a student for their trend, an assignment column for its band distribution, or the top-left corner for the class overview.
+- Filter chips (All, Needs attention, Missing, Changed from baseline), row sorting (name or highest signal), a tooltip on hover/focus, arrow-key cell navigation, Enter to open, Escape to close, and deep links such as `/reports/class/12?filter=attention&sort=signal&open=submission-44`.
+- Bands are **Low** (under 30), **Mixed** (30 to 60), **High signal** (over 60) and **Missing**. They are never shown by color alone: each cell also has a number, a symbol and a pattern. Detector disagreement (more than 30 points apart) gets its own marker and a note instead of being hidden in the average. Every report says scores are indicators, not proof, and compares a student with their own earlier work rather than only with classmates.
+
+### Applying the reports migration
+
+Run `migrations/003_reports.sql` after `001_assignments.sql`, `002_api_detectors.sql` and `002_temporary_ocr.sql`. It is additive and idempotent: it adds `assignments.due_date` and `submissions.submitted_at`, plus `analysis_runs` (immutable, versioned runs with an UPDATE-blocking trigger), `analysis_run_detectors`, `analysis_run_segments`, `report_rollups` (a rebuildable cache, never the source of truth) and `report_snapshots` (frozen copies with a public share token). All new tables have row-level security enabled.
+
+Existing analyzed submissions get a run v1 without re-running detectors:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\backfill_analysis_runs.py
+```
+
+New analyses append a new run version automatically, so results are never overwritten or deleted. To try the feature with sample data, create an isolated demo class under an existing teacher:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\seed_demo_reports.py --teacher-email you@example.com
+```
+
+The demo class has 25 students, 6 assignments with due dates, missing work, detector disagreements, one not-yet-analyzed submission, one excluded student and one student whose last score jumps sharply from their earlier work. Re-running the seed replaces only that demo class.
+
+### Printing, sharing and export
+
+- **Print / Save PDF** opens a print-ready HTML report (`/reports/print/<scope>/<id>`) and creates a frozen snapshot; use the browser's Print → Save as PDF. No PDF dependency is needed.
+- **Create share link** freezes the current report (`POST /api/reports/<scope>/<id>/snapshot`, CSRF-protected) and returns a public read-only `/reports/snapshot/<token>` link. Later analyses do not change that copy.
+- **Download reports (ZIP)** on the class page exports one print-ready HTML report per student (`/reports/export/class/<id>.zip`), and `/reports/export/assignment/<id>.zip` exports one per submission. The ZIP is built with Python's standard library `zipfile`.
+
 ## Limitations
 
 AI detection is not reliable, and I don't want to pretend this project fixes that.

@@ -10,6 +10,7 @@
         <div>
             <h1 class="page-title">{{ assignment.title }}</h1>
             <p class="lead">Photograph each student's work, then analyze everything together.</p>
+            {% if assignment.due_date %}<p class="field-hint">Due {{ assignment.due_date }}</p>{% endif %}
         </div>
         <div class="heading-actions">
             {% if counts.analyzed %}

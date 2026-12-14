@@ -3,6 +3,7 @@ import os
 import re
 import tempfile
 import unittest
+from datetime import date
 from unittest.mock import Mock, patch
 
 from PIL import Image
@@ -121,7 +122,26 @@ class NewAssignmentTests(Base):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.headers["Location"].endswith("/assignments/42"))
         _, params = db.ran("INSERT INTO assignments")[0]
-        self.assertEqual(params, (1, "Essay: climate", [1], 1, [], 1))  # foreign classroom ignored
+        self.assertEqual(params, (1, "Essay: climate", None, [1], 1, [], 1))  # foreign classroom ignored
+
+    def test_due_date_is_optional_and_validated(self):
+        db = FakeDB(("FROM classrooms c", self.CLASSROOMS), ("INSERT INTO assignments", [{"id": 42}]))
+        with patch.object(assignments, "query", db):
+            valid = self.post("/assignments/new", {
+                "title": "Essay", "due_date": "2026-09-01", "classroom_ids": ["1"],
+            })
+        self.assertEqual(valid.status_code, 302)
+        _, params = db.ran("INSERT INTO assignments")[0]
+        self.assertEqual(params[2], date(2026, 9, 1))
+
+        invalid_db = FakeDB(("FROM classrooms c", self.CLASSROOMS))
+        with patch.object(assignments, "query", invalid_db):
+            invalid = self.post("/assignments/new", {
+                "title": "Essay", "due_date": "not-a-date", "classroom_ids": ["1"],
+            })
+        self.assertEqual(invalid.status_code, 400)
+        self.assertIn("Enter a valid due date", invalid.get_data(as_text=True))
+        self.assertEqual(invalid_db.ran("INSERT INTO assignments"), [])
 
     def test_assignment_custom_detector_is_explicit_and_shows_destination_notice(self):
         detectors = [{
