@@ -115,17 +115,20 @@ def split_chunks(text, size=CHUNK_CHARS, max_chunks=MAX_CHUNKS):
     return chunks[:max_chunks], truncated
 
 
-def run_detector(detector, chunks):
-    """Run one detector over every chunk; combine into a single result dict."""
-    scored, first_error, last = [], None, None
+def run_detector_detailed(detector, chunks):
+    """Run one detector over every chunk; return (combined result, per-chunk scores)."""
+    scored, chunk_scores, first_error, last = [], [], None, None
     for chunk in chunks:
         result = detector.safe_analyze(chunk)
         last = result
         score = result.get("score")
         if not result.get("error") and usable(score):
             scored.append((float(score), len(chunk)))
-        elif first_error is None:
-            first_error = result.get("error") or "no usable score"
+            chunk_scores.append(float(score))
+        else:
+            chunk_scores.append(None)
+            if first_error is None:
+                first_error = result.get("error") or "no usable score"
 
     base = dict(last) if last else {"name": getattr(detector, "name", "Detector"), "source": ""}
     base.setdefault("name", getattr(detector, "name", "Detector"))
@@ -139,7 +142,37 @@ def run_detector(detector, chunks):
         base["score"] = None
         base["error"] = first_error or "no text to analyze"
         base["chunks_scored"] = 0
-    return base
+    return base, chunk_scores
+
+
+def run_detector(detector, chunks):
+    """Run one detector over every chunk; combine into a single result dict."""
+    return run_detector_detailed(detector, chunks)[0]
+
+
+def run_detectors_detailed(detectors, text):
+    """Like run_detectors, plus one average score per text segment."""
+    chunks, truncated = split_chunks(text)
+    results, per_detector = [], []
+    for detector in detectors:
+        result, chunk_scores = run_detector_detailed(detector, chunks)
+        results.append(result)
+        per_detector.append(chunk_scores)
+
+    segments = []
+    for index, chunk in enumerate(chunks):
+        scores = [
+            scores_for_detector[index]
+            for scores_for_detector in per_detector
+            if scores_for_detector[index] is not None
+        ]
+        segments.append({
+            "segment_no": index + 1,
+            "excerpt": chunk[:280],
+            "score": round(sum(scores) / len(scores), 1) if scores else None,
+            "detector_count": len(scores),
+        })
+    return results, truncated, segments
 
 
 def run_detectors(detectors, text):

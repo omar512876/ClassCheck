@@ -25,6 +25,7 @@ for endpoint, rule in (
     ("analyze", "/analyze"),
     ("add_classroom", "/classrooms/add"),
     ("detector_settings.index", "/settings/detectors"),
+    ("reports.index", "/reports"),
 ):
     app.add_url_rule(rule, endpoint=endpoint, view_func=lambda: "")
 for endpoint, rule in (("assignments.index", "/assignments"), ("assignments.new", "/assignments/new")):

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ report.header.title }} · AI signal report</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #FFF8E8; color: #332F2A; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+        .frozen-bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .6rem 1rem; background: #FFFCF4; border-bottom: 2px solid #332F2A; }
+        .frozen-bar p { margin: 0; font-size: .92rem; color: #70685E; }
+        .frozen-bar button, .frozen-bar a { display: inline-block; padding: .45rem .9rem; border: 2px solid #332F2A; border-radius: 8px; background: #D86B4E; color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .frozen-bar a { background: #FFFCF4; color: #332F2A; }
+        main { max-width: 62rem; margin: 0 auto; padding: 1.6rem 1.2rem 3rem; }
+        .eyebrow { margin: 0 0 .2rem; color: #70685E; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .78rem; }
+        h1 { margin: 0 0 .3rem; font-size: 1.9rem; line-height: 1.15; }
+        h2 { margin: 1.6rem 0 .6rem; font-size: 1.25rem; }
+        h3 { margin: 0 0 .2rem; font-size: 1rem; }
+        .context { margin: 0 0 .8rem; color: #70685E; }
+        .disclaimer { margin: 0 0 1rem; padding: .7rem .9rem; border: 2px solid #332F2A; border-radius: 8px; background: #FFFCF4; }
+        .stats { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+        .stats li { min-width: 7rem; padding: .5rem .7rem; border: 1px solid #D9CDB8; border-radius: 8px; background: #FFFCF4; }
+        .stats span { display: block; color: #70685E; font-size: .8rem; }
+        .stats strong { font-size: 1.25rem; }
+        .card { padding: .9rem 1rem; border: 2px solid #332F2A; border-radius: 10px; background: #FFFCF4; margin: 0 0 1rem; }
+        .grid-table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .88rem; }
+        .grid-table th, .grid-table td { padding: .4rem .5rem; border: 1px solid #D9CDB8; text-align: left; vertical-align: top; }
+        .grid-table thead th { background: #F4EAD6; }
+        .grid-table small { display: block; color: #70685E; font-weight: 400; font-size: .75rem; }
+        .band--low { background: #E4EEDF; }
+        .band--mixed { background: #F6E7C4; }
+        .band--high { background: #F2D3CD; }
+        .band--missing { background: #EFE9DD; color: #70685E; }
+        .grid-table td.band--low, .grid-table td.band--mixed, .grid-table td.band--high, .grid-table td.band--missing { background-clip: padding-box; }
+        .dist { display: grid; gap: .35rem; margin: .4rem 0 0; padding: 0; list-style: none; max-width: 34rem; }
+        .dist li { display: grid; grid-template-columns: 6.5rem 1fr 2.5rem; gap: .4rem; align-items: center; font-size: .9rem; }
+        .dist-track { height: .9rem; border: 1px solid #332F2A; border-radius: 999px; background: #F4EAD6; overflow: hidden; }
+        .dist-fill { display: block; height: 100%; border-radius: 999px; }
+        .dist-fill.band--low { background: #789779; }
+        .dist-fill.band--mixed { background: #AD741E; }
+        .dist-fill.band--high { background: #B94D43; }
+        .dist-fill.band--missing { background: #B8AD9C; }
+        .band-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+        .band-row li { padding: .4rem .7rem; border: 1px solid #332F2A; border-radius: 8px; }
+        .list { margin: 0; padding-left: 1.1rem; }
+        .list li { margin-bottom: .25rem; }
+        .segment { padding: .6rem .7rem; border: 1px solid #D9CDB8; border-radius: 8px; margin-bottom: .5rem; }
+        .segment blockquote { margin: 0 0 .3rem; font-style: italic; color: #4A443D; }
+        .pill { display: inline-block; padding: .05rem .55rem; border: 1px solid #332F2A; border-radius: 999px; font-size: .82rem; white-space: nowrap; }
+        .muted { color: #70685E; }
+        footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid #D9CDB8; color: #70685E; font-size: .82rem; }
+        @media print {
+            @page { margin: 14mm; }
+            body { background: #fff; font-size: 11pt; }
+            .no-print { display: none !important; }
+            main { max-width: none; padding: 0; }
+            .card, .disclaimer, .stats li, .segment { break-inside: avoid; }
+            tr { break-inside: avoid; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+{% set labels = {
+    'students': 'Students', 'assignments': 'Assignments', 'analyzed': 'Scored',
+    'missing': 'Missing', 'high': 'High signal', 'mixed': 'Mixed', 'low': 'Low',
+    'average': 'Average score', 'changed': 'Changed from baseline',
+    'needs_attention': 'Needs attention', 'score': 'Score', 'detectors': 'Detectors scoring',
+    'segments': 'Segments', 'runs': 'Stored runs', 'words': 'Words'
+} %}
+{% macro dist_bars(dist) %}
+    {% set total = (dist.get('low', 0) + dist.get('mixed', 0) + dist.get('high', 0) + dist.get('missing', 0)) %}
+    <ul class="dist">
+        {% for key, title in [('low', 'Low'), ('mixed', 'Mixed'), ('high', 'High signal'), ('missing', 'Missing')] %}
+            {% set count = dist.get(key, 0) %}
+            <li>
+                <span>{{ title }}</span>
+                <span class="dist-track" aria-hidden="true"><span class="dist-fill band--{{ key }}" style="width: {{ (count / total * 100) if total else 0 }}%"></span></span>
+                <strong>{{ count }}</strong>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+<div class="frozen-bar no-print">
+    <p>
+        {% if shared %}
+            Frozen report shared {{ snapshot.created_at }}{% if snapshot.id %} · snapshot #{{ snapshot.id }}{% endif %}.
+        {% else %}
+            Print-ready report · use Print → Save as PDF for a file copy.
+        {% endif %}
+    </p>
+    <span>
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+        {% if not shared and snapshot.share_token %}
+            <a href="{{ url_for('reports.snapshot', token=snapshot.share_token) }}">Frozen share link</a>
+        {% endif %}
+    </span>
+</div>
+
+<main>
+    <header>
+        <p class="eyebrow">{{ report.header.scope }} report · AI signal{% if shared %} · frozen copy{% endif %}</p>
+        <h1>{{ report.header.title }}</h1>
+        <p class="context">
+            {% if report.header.scope == 'class' %}
+                {{ report.header.context.student_count }} students · {{ report.header.context.assignment_count }} assignments{% if report.header.context.school_year %} · {{ report.header.context.school_year }}{% endif %}
+            {% elif report.header.scope == 'assignment' %}
+                {% if report.header.context.due_date %}Due {{ report.header.context.due_date }} · {% endif %}
+                {% for room in report.header.context.classrooms %}{{ room.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+            {% elif report.header.scope == 'student' %}
+                Class: {{ report.header.context.classroom_name }}
+            {% else %}
+                {{ report.header.context.student_name }} · {{ report.header.context.assignment_title }} · {{ report.header.context.classroom_name }}{% if report.header.context.due_date %} · due {{ report.header.context.due_date }}{% endif %}
+            {% endif %}
+        </p>
+        <p class="disclaimer">{{ report.meta.disclaimer }}</p>
+    </header>
+
+    <ul class="stats">
+        {% for key, value in report.summary.items() %}
+            <li>
+                <span>{{ labels.get(key, key|replace('_', ' ')|capitalize) }}</span>
+                <strong>{% if value is none %}–{% elif key == 'average' %}{{ value }}/100{% else %}{{ value }}{% endif %}</strong>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {% if report.header.scope == 'class' %}
+        <h2>Band distribution</h2>
+        {{ dist_bars(report.breakdown.distribution) }}
+        <h2>Whole grid</h2>
+        {% if report['items'] %}
+            <table class="grid-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        {% for a in report.breakdown.assignments %}
+                            <th>{{ a.title }}<small>{% if a.due_date %}Due {{ a.due_date }}{% else %}No due date{% endif %}</small></th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in report['items'] %}
+                        <tr>
+                            <th>{{ student.name }}<small>{% if student.average is not none %}Average {{ student.average }}/100{% else %}No scores{% endif %}</small></th>
+                            {% for cell in student.cells %}
+                                <td class="band--{{ cell.band }}">
+                                    {% if cell.score is not none %}
+                                        <strong>{{ cell.score|round|int }}</strong> {{ cell.band_label }}
+                                        {% if cell.disagree %}↔{% endif %}
+                                        {% if cell.changed %}{{ '↑' if cell.delta and cell.delta > 0 else '↓' }}{% endif %}
+                                    {% else %}
+                                        <strong>–</strong> {{ cell.status_label }}
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">No students in this class yet.</p>
+        {% endif %}
+        {% if report.breakdown.needs_attention %}
+            <h2>Needs attention</h2>
+            <ul class="list">
+                {% for item in report.breakdown.needs_attention %}
+                    <li>{{ item.student_name }} · {{ item.assignment_title }} — {% if item.score is not none %}{{ item.score }}/100, {% endif %}{{ item.band_label|default(item.band|capitalize) }} ({{ item.reason }})</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+    {% elif report.header.scope == 'assignment' %}
+        <h2>Band distribution</h2>
+        {{ dist_bars(report.breakdown.distribution) }}
+        <h2>Students</h2>
+        {% if report['items'] %}
+            <table class="grid-table">
+                <thead>
+                    <tr><th>Student</th><th>Score</th><th>Band</th><th>Date</th><th>Own earlier average</th><th>Flags</th></tr>
+                </thead>
+                <tbody>
+                    {% for cell in report['items'] %}
+                        <tr>
+                            <th>{{ cell.student_name }}</th>
+                            <td>{% if cell.score is not none %}{{ cell.score|round|int }}/100{% else %}–{% endif %}</td>
+                            <td class="band--{{ cell.band }}">{{ cell.band_label if cell.score is not none else cell.status_label }}</td>
+                            <td>{{ cell.date or '–' }}</td>
+                            <td>{% if cell.baseline is not none %}{{ cell.baseline }}{% if cell.delta is not none %} ({{ '%+g'|format(cell.delta) }}){% endif %}{% else %}–{% endif %}</td>
+                            <td>{% if cell.disagree %}Detectors disagree{% endif %}{% if cell.disagree and cell.changed %}; {% endif %}{% if cell.changed %}Changed from baseline{% endif %}{% if not cell.disagree and not cell.changed %}–{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">No students are linked to this assignment yet.</p>
+        {% endif %}
+        {% if report.breakdown.outliers %}
+            <h2>High signal submissions</h2>
+            <ul class="list">
+                {% for item in report.breakdown.outliers %}<li>{{ item.student_name }} — {{ item.score }}/100</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% if report.breakdown.missing %}
+            <h2>Missing or not analyzed</h2>
+            <ul class="list">
+                {% for item in report.breakdown.missing %}<li>{{ item.student_name }} — {{ item.status_label }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+
+    {% elif report.header.scope == 'student' %}
+        <div class="card">
+            <h3>Compared with their own earlier work</h3>
+            {% if report.breakdown.baseline_change.earlier_average is not none and report.breakdown.baseline_change.latest_score is not none %}
+                <p>
+                    Earlier average <strong>{{ report.breakdown.baseline_change.earlier_average }}/100</strong>,
+                    latest ({{ report.breakdown.baseline_change.latest_title }}) <strong>{{ report.breakdown.baseline_change.latest_score }}/100</strong>
+                    → change <strong>{{ '%+g'|format(report.breakdown.baseline_change.delta) }}</strong> points.
+                    {% if report.breakdown.baseline_change.changed %}<strong>Changed from baseline.</strong>{% endif %}
+                </p>
+            {% else %}
+                <p class="muted">There is not enough earlier work yet to compare. Look at the full history below.</p>
+            {% endif %}
+        </div>
+        <h2>Assignments</h2>
+        {% if report['items'] %}
+            <table class="grid-table">
+                <thead>
+                    <tr><th>Assignment</th><th>Due</th><th>Score</th><th>Band</th><th>Own earlier average</th><th>Flags</th></tr>
+                </thead>
+                <tbody>
+                    {% for cell in report['items'] %}
+                        <tr>
+                            <th>{{ cell.assignment_title }}</th>
+                            <td>{{ cell.due_date or '–' }}</td>
+                            <td>{% if cell.score is not none %}{{ cell.score|round|int }}/100{% else %}–{% endif %}</td>
+                            <td class="band--{{ cell.band }}">{{ cell.band_label if cell.score is not none else cell.status_label }}</td>
+                            <td>{% if cell.baseline is not none %}{{ cell.baseline }}{% if cell.delta is not none %} ({{ '%+g'|format(cell.delta) }}){% endif %}{% else %}–{% endif %}</td>
+                            <td>{% if cell.disagree %}Detectors disagree{% endif %}{% if cell.disagree and cell.changed %}; {% endif %}{% if cell.changed %}Changed from baseline{% endif %}{% if not cell.disagree and not cell.changed %}–{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">No assignments for this class yet.</p>
+        {% endif %}
+
+    {% else %}
+        <div class="card">
+            <h3>Overall: {% if report.breakdown.overall.excluded %}Excluded{% else %}{{ report.breakdown.overall.band_label }}{% if report.breakdown.overall.score is not none %} — {{ report.breakdown.overall.score|round|int }}/100{% endif %}{% endif %}</h3>
+            <p class="muted">
+                {% if report.breakdown.overall.excluded %}
+                    This student is excluded from the assignment. Their stored analysis is kept for reference only and is not counted in averages or distributions.
+                {% elif report.breakdown.overall.disagree %}
+                    The detectors disagree{% if report.breakdown.overall.spread is not none %} by {{ report.breakdown.overall.spread }} points{% endif %}. Treat the overall score as inconclusive.
+                {% elif report.breakdown.overall.score is not none %}
+                    The detectors point in a similar direction. That still is not proof.
+                {% endif %}
+                {% if report.breakdown.overall.confidence %}Confidence recorded by the old detector view: {{ report.breakdown.overall.confidence }}.{% endif %}
+            </p>
+            {% if report.breakdown.baseline.earlier_average is not none and report.breakdown.overall.score is not none %}
+                <p>
+                    Own earlier average: <strong>{{ report.breakdown.baseline.earlier_average }}/100</strong> →
+                    this submission <strong>{{ report.breakdown.overall.score }}/100</strong>
+                    ({{ '%+g'|format(report.breakdown.baseline.delta) }}).
+                    {% if report.breakdown.baseline.changed %}<strong>Changed from baseline.</strong>{% endif %}
+                </p>
+            {% endif %}
+        </div>
+        <h2>Detectors side by side</h2>
+        {% if report.breakdown.detectors %}
+            <table class="grid-table">
+                <thead><tr><th>Detector</th><th>Version</th><th>Score</th><th>Band</th><th>Source</th></tr></thead>
+                <tbody>
+                    {% for d in report.breakdown.detectors %}
+                        <tr>
+                            <th>{{ d.name }}{% if d.description %}<small>{{ d.description }}</small>{% endif %}</th>
+                            <td>{{ d.version or '–' }}</td>
+                            <td>{% if d.error or d.score is none %}Unavailable{% if d.error %}: {{ d.error }}{% endif %}{% else %}{{ d.score|round|int }}/100{% endif %}</td>
+                            <td class="band--{{ d.band }}">{{ d.band_label if d.score is not none else 'Missing' }}</td>
+                            <td>{{ d.source }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">No detector rows were stored for this submission.</p>
+        {% endif %}
+        {% if report.breakdown.segments %}
+            <h2>Segments</h2>
+            {% for seg in report.breakdown.segments %}
+                <div class="segment band--{{ seg.band }}">
+                    <p><strong>Segment {{ seg.segment_no }}</strong> · {% if seg.score is not none %}{{ seg.score|round|int }}/100 · {{ seg.band_label }}{% else %}No score{% endif %} <span class="muted">({{ seg.detector_count }} detector{{ '' if seg.detector_count == 1 else 's' }})</span></p>
+                    <blockquote>{{ seg.excerpt }}</blockquote>
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% if report.breakdown.history %}
+            <h2>Run history</h2>
+            <table class="grid-table">
+                <thead><tr><th>Version</th><th>Score</th><th>Band</th><th>Recorded</th><th></th></tr></thead>
+                <tbody>
+                    {% for run in report.breakdown.history %}
+                        <tr>
+                            <th>v{{ run.version }}</th>
+                            <td>{% if run.score is not none %}{{ run.score|round|int }}/100{% else %}–{% endif %}</td>
+                            <td>{{ run.band_label }}</td>
+                            <td>{{ run.created_at }}</td>
+                            <td>{% if run.is_latest %}Current{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endif %}
+
+    <footer>
+        Generated {{ report.meta.generated_at }}.
+        {% if snapshot.id %}Snapshot #{{ snapshot.id }}{% if snapshot.created_at %} frozen {{ snapshot.created_at }}{% endif %}.{% endif %}
+        Run versions used: {{ report.meta.run_versions|length }}. Scores are indicators, not proof.
+    </footer>
+</main>
+</body>
+</html>

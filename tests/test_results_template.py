@@ -17,6 +17,7 @@ for endpoint, rule in (
     ("logout", "/logout"),
     ("analyze", "/analyze"),
     ("add_classroom", "/classrooms/add"),
+    ("reports.index", "/reports"),
 ):
     app.add_url_rule(rule, endpoint=endpoint, view_func=lambda: "")
 app.add_url_rule(

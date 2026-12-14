@@ -20,6 +20,7 @@
                     {% if session.get("user_id") %}
                         <a href="{{ url_for('dashboard') }}">Classrooms</a>
                         <a href="{{ url_for('assignments.index') }}">Assignments</a>
+                        <a href="{{ url_for('reports.index') }}">Reports</a>
                         <a href="{{ url_for('analyze') }}">Quick check</a>
                         <a href="{{ url_for('detector_settings.index') }}">Your detectors</a>
                         <a href="{{ url_for('profile') }}">Account</a>

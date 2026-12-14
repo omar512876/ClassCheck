@@ -1,6 +1,7 @@
 import os
 import psycopg2
 import psycopg2.extras
+from contextlib import contextmanager
 from flask import current_app, redirect, render_template, session
 from functools import wraps
 
@@ -33,6 +34,28 @@ def query(sql, params=None, fetch=True):
                     return cur.fetchall()
     finally:
         conn.close()
+
+@contextmanager
+def query_session():
+    """Yield a query function that reuses one connection for several reads.
+
+    A report runs a handful of related queries. Opening a new TLS connection
+    for each one is slow against a hosted database, so the report routes use
+    this inside one short request-scoped session.
+    """
+    conn = get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                def run(sql, params=None, fetch=True):
+                    cur.execute(sql, params)
+                    if fetch and cur.description is not None:
+                        return cur.fetchall()
+
+                yield run
+    finally:
+        conn.close()
+
 
 def execute_many(statements):
     """Run several (sql, params) statements in ONE transaction: all succeed or none do."""
