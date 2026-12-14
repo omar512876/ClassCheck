@@ -52,8 +52,10 @@ def _public_form_values(row=None):
     values["enabled"] = bool(source.get("enabled", True))
     values["max_chars"] = values["max_chars"] or 5000
     values["timeout_s"] = values["timeout_s"] or 20
-    values["auth_type"] = values["auth_type"] or "none"
+    values["auth_type"] = values["auth_type"] or "bearer"
     values["request_format"] = values["request_format"] or "json"
+    values["text_field"] = values["text_field"] or "text"
+    values["score_path"] = values["score_path"] or "score"
     values["score_scale"] = values["score_scale"] or "0-1"
     values["extra_body"] = values["extra_body"] or "{}"
     return values
@@ -87,9 +89,36 @@ def _validate_form(existing=None):
     values["enabled"] = request.form.get("enabled") == "on"
     secret = request.form.get("secret", "")
 
+    # Friendly defaults: the simple form only asks for a provider name, URL and
+    # an optional API key. Fill the technical fields when left blank, and infer
+    # authentication from whether a key was entered.
+    if not values["text_field"]:
+        values["text_field"] = "text"
+    if not values["score_path"]:
+        values["score_path"] = "score"
+    if not values["score_scale"]:
+        values["score_scale"] = "0-1"
+    if not values["request_format"]:
+        values["request_format"] = "json"
+    if not values["max_chars"]:
+        values["max_chars"] = "5000"
+    if not values["timeout_s"]:
+        values["timeout_s"] = "20"
+    if secret and values["auth_type"] == "none":
+        values["auth_type"] = "bearer"
+    elif (
+        not secret
+        and not (existing and existing.get("secret_encrypted"))
+        and values["auth_type"] == "bearer"
+    ):
+        values["auth_type"] = "none"
+        values["auth_header_name"] = ""
+    if not values["auth_type"]:
+        values["auth_type"] = "bearer" if secret else "none"
+
     error = None
     if not 1 <= len(values["name"]) <= 60:
-        error = "Name must be between 1 and 60 characters."
+        error = "Please enter a provider name, like GPTZero (1 to 60 characters)."
     elif len(values["description"]) > 200:
         error = "Description must be at most 200 characters."
     elif len(values["url"]) > 2048:

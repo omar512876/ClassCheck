@@ -39,7 +39,7 @@
                     <thead><tr><th scope="col">Assignment</th><th scope="col">Result</th><th scope="col">Score</th></tr></thead>
                     <tbody>
                     {% for h in history %}
-                        <tr><th scope="row">{{ h.title }}</th><td>{{ band_pill(h.band) }}</td><td>{{ h.overall_score|round|int }}/100</td></tr>
+                        <tr><th scope="row">{{ h.title }}</th><td data-label="Result">{{ band_pill(h.band) }}</td><td data-label="Score">{{ h.overall_score|round|int }}/100</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

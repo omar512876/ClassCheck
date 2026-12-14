@@ -65,9 +65,9 @@
                     {% for s in c.students %}
                         <tr class="{{ 'row-muted' if s.status == 'excluded' }}">
                             <th scope="row">{{ s.student_name }}</th>
-                            <td>{{ status_pill(s.status) }}</td>
-                            <td>{{ s.page_count or '-' }}</td>
-                            <td>{% if s.status == 'analyzed' %}{{ band_pill(s.band) }}{% else %}-{% endif %}</td>
+                            <td data-label="Status">{{ status_pill(s.status) }}</td>
+                            <td data-label="Review pages">{{ s.page_count or '-' }}</td>
+                            <td data-label="Result">{% if s.status == 'analyzed' %}{{ band_pill(s.band) }}{% else %}-{% endif %}</td>
                             <td class="table-action">
                                 <div class="row-actions">
                                     {% if s.status != 'excluded' %}

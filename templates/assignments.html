@@ -26,9 +26,9 @@
                 {% for a in assignments %}
                     <tr>
                         <th scope="row">{{ a.title }}</th>
-                        <td>{{ a.created_at.strftime('%d %b %Y') }}</td>
-                        <td><span class="count-badge">{{ a.analyzed }} / {{ a.in_scope }}</span></td>
-                        <td>{% if a.analyzed %}<span class="count-badge">{{ a.flagged }}</span>{% else %}-{% endif %}</td>
+                        <td data-label="Created">{{ a.created_at.strftime('%d %b %Y') }}</td>
+                        <td data-label="Analyzed"><span class="count-badge">{{ a.analyzed }} / {{ a.in_scope }}</span></td>
+                        <td data-label="Worth a closer look">{% if a.analyzed %}<span class="count-badge">{{ a.flagged }}</span>{% else %}-{% endif %}</td>
                         <td class="table-action">
                             <a class="button button--small button--secondary" href="{{ url_for('assignments.detail', assignment_id=a.id) }}">Open</a>
                         </td>

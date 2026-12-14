@@ -6,7 +6,7 @@
     <a class="back-link" href="{{ url_for('detector_settings.index') }}">Back to your detectors</a>
     <div class="page-heading page-heading--left">
         <h1 class="page-title">{{ 'Edit detector' if detector_id else 'Add a detector API' }}</h1>
-        <p class="lead">Configure how the API receives text and returns its AI-likeness score.</p>
+        <p class="lead">Just the provider name, its API address, and your API key if it needs one. Everything else has sensible defaults.</p>
     </div>
 
     {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
@@ -15,79 +15,89 @@
     <form class="form-paper" action="{{ url_for('detector_settings.edit', detector_id=detector_id) if detector_id else url_for('detector_settings.create') }}" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
-            <label for="name">Name</label>
-            <input id="name" name="name" type="text" maxlength="60" required value="{{ detector.name }}">
+            <label for="name">Provider name</label>
+            <input id="name" name="name" type="text" maxlength="60" required value="{{ detector.name }}" placeholder="e.g. GPTZero" autofocus>
+            <p class="field-hint">The name you will recognise when you choose this detector in Quick check.</p>
         </div>
         <div class="field-group">
-            <label for="description">Description <span class="muted">(optional)</span></label>
-            <input id="description" name="description" type="text" maxlength="200" value="{{ detector.description }}">
-        </div>
-        <div class="field-group">
-            <label for="url">HTTPS API URL</label>
+            <label for="url">API address (URL)</label>
             <input id="url" name="url" type="url" maxlength="2048" required value="{{ detector.url }}" placeholder="https://detector.example/api/score">
-            <p class="field-hint">Only HTTPS on port 443 is allowed. Local HTTP is available only when ALLOW_INSECURE_DETECTOR_URLS=1.</p>
+            <p class="field-hint">Paste the detector endpoint from the provider's own documentation. HTTPS only.</p>
         </div>
         <div class="field-group">
-            <label for="auth_type">Authentication</label>
-            <select id="auth_type" name="auth_type">
-                <option value="none" {{ 'selected' if detector.auth_type == 'none' else '' }}>None</option>
-                <option value="bearer" {{ 'selected' if detector.auth_type == 'bearer' else '' }}>Bearer token</option>
-                <option value="header" {{ 'selected' if detector.auth_type == 'header' else '' }}>Custom header</option>
-            </select>
-        </div>
-        <div class="field-group">
-            <label for="auth_header_name">Authentication header name</label>
-            <input id="auth_header_name" name="auth_header_name" type="text" maxlength="100" value="{{ detector.auth_header_name }}" placeholder="X-API-Key">
-            <p class="field-hint">Used only with custom-header authentication.</p>
-        </div>
-        <div class="field-group">
-            <label for="secret">Authentication value</label>
+            <label for="secret">API key <span class="muted">(optional)</span></label>
             <input id="secret" name="secret" type="password" maxlength="4096" autocomplete="new-password" value="">
-            <p class="field-hint">Key status: {{ secret_status }}. The value is encrypted and never shown again.</p>
+            <p class="field-hint">Leave blank if this provider needs no key. Key status: {{ secret_status }}. The key is encrypted and never shown again.</p>
         </div>
-        <div class="field-group">
-            <label for="request_format">Request format</label>
-            <select id="request_format" name="request_format">
-                <option value="json" {{ 'selected' if detector.request_format == 'json' else '' }}>JSON</option>
-                <option value="form" {{ 'selected' if detector.request_format == 'form' else '' }}>Form URL-encoded</option>
-            </select>
-        </div>
-        <div class="field-group">
-            <label for="text_field">Text field name</label>
-            <input id="text_field" name="text_field" type="text" maxlength="100" required value="{{ detector.text_field }}">
-        </div>
-        <div class="field-group">
-            <label for="extra_body">Extra static fields (JSON object)</label>
-            <textarea id="extra_body" name="extra_body" rows="5" maxlength="10000">{{ detector.extra_body }}</textarea>
-            <p class="field-hint">The text field is added separately and replaces any matching static field.</p>
-        </div>
-        <div class="field-group">
-            <label for="score_path">Response score path</label>
-            <input id="score_path" name="score_path" type="text" maxlength="250" required value="{{ detector.score_path }}" placeholder="result.ai_probability">
-            <p class="field-hint">Use dotted object keys and numeric array indexes, such as scores[0].ai.</p>
-        </div>
-        <div class="field-group">
-            <label for="score_scale">Score scale</label>
-            <select id="score_scale" name="score_scale">
-                <option value="0-1" {{ 'selected' if detector.score_scale == '0-1' else '' }}>0 to 1</option>
-                <option value="0-100" {{ 'selected' if detector.score_scale == '0-100' else '' }}>0 to 100</option>
-            </select>
-        </div>
-        <label class="choice">
-            <input type="checkbox" name="invert" {{ 'checked' if detector.invert else '' }}>
-            <span>Invert the score (API returns a human score)</span>
-        </label>
-        <div class="field-group">
-            <label for="max_chars">Maximum characters sent</label>
-            <input id="max_chars" name="max_chars" type="number" min="1" max="20000" required value="{{ detector.max_chars }}">
-        </div>
-        <div class="field-group">
-            <label for="timeout_s">Request timeout (seconds)</label>
-            <input id="timeout_s" name="timeout_s" type="number" min="1" max="30" required value="{{ detector.timeout_s }}">
-        </div>
+
+        <details class="advanced-settings" {% if error or detector.score_path not in ['', 'score'] or detector.text_field not in ['', 'text'] or detector.auth_type == 'header' %}open{% endif %}>
+            <summary>Advanced settings <span class="muted">(optional — the defaults work for most APIs)</span></summary>
+            <div class="advanced-body">
+                <div class="field-group">
+                    <label for="description">Description <span class="muted">(optional)</span></label>
+                    <input id="description" name="description" type="text" maxlength="200" value="{{ detector.description }}">
+                </div>
+                <div class="field-group">
+                    <label for="auth_type">How the API key is sent</label>
+                    <select id="auth_type" name="auth_type">
+                        <option value="none" {{ 'selected' if detector.auth_type == 'none' else '' }}>No API key needed</option>
+                        <option value="bearer" {{ 'selected' if detector.auth_type == 'bearer' else '' }}>API key (Bearer)</option>
+                        <option value="header" {{ 'selected' if detector.auth_type == 'header' else '' }}>API key (custom header)</option>
+                    </select>
+                    <p class="field-hint">Usually Bearer. If you entered a key above and leave this as “No API key needed”, Bearer is used instead.</p>
+                </div>
+                <div class="field-group">
+                    <label for="auth_header_name">Authentication header name</label>
+                    <input id="auth_header_name" name="auth_header_name" type="text" maxlength="100" value="{{ detector.auth_header_name }}" placeholder="X-API-Key">
+                    <p class="field-hint">Used only with custom-header authentication.</p>
+                </div>
+                <div class="field-group">
+                    <label for="request_format">Request format</label>
+                    <select id="request_format" name="request_format">
+                        <option value="json" {{ 'selected' if detector.request_format == 'json' else '' }}>JSON</option>
+                        <option value="form" {{ 'selected' if detector.request_format == 'form' else '' }}>Form URL-encoded</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label for="text_field">Text field name</label>
+                    <input id="text_field" name="text_field" type="text" maxlength="100" required value="{{ detector.text_field }}">
+                    <p class="field-hint">The field your text is sent in. Most APIs call it “text”.</p>
+                </div>
+                <div class="field-group">
+                    <label for="extra_body">Extra static fields (JSON object)</label>
+                    <textarea id="extra_body" name="extra_body" rows="5" maxlength="10000">{{ detector.extra_body }}</textarea>
+                    <p class="field-hint">The text field is added separately and replaces any matching static field.</p>
+                </div>
+                <div class="field-group">
+                    <label for="score_path">Response score path</label>
+                    <input id="score_path" name="score_path" type="text" maxlength="250" required value="{{ detector.score_path }}" placeholder="result.ai_probability">
+                    <p class="field-hint">Where the score is in the provider's reply, such as result.ai_probability or scores[0].ai. The default “score” works for simple APIs — change this only if the test connection fails.</p>
+                </div>
+                <div class="field-group">
+                    <label for="score_scale">Score scale</label>
+                    <select id="score_scale" name="score_scale">
+                        <option value="0-1" {{ 'selected' if detector.score_scale == '0-1' else '' }}>0 to 1</option>
+                        <option value="0-100" {{ 'selected' if detector.score_scale == '0-100' else '' }}>0 to 100</option>
+                    </select>
+                </div>
+                <label class="choice">
+                    <input type="checkbox" name="invert" {{ 'checked' if detector.invert else '' }}>
+                    <span>Invert the score (API returns a human score)</span>
+                </label>
+                <div class="field-group">
+                    <label for="max_chars">Maximum characters sent</label>
+                    <input id="max_chars" name="max_chars" type="number" min="1" max="20000" required value="{{ detector.max_chars }}">
+                </div>
+                <div class="field-group">
+                    <label for="timeout_s">Request timeout (seconds)</label>
+                    <input id="timeout_s" name="timeout_s" type="number" min="1" max="30" required value="{{ detector.timeout_s }}">
+                </div>
+            </div>
+        </details>
+
         <label class="choice">
             <input type="checkbox" name="enabled" {{ 'checked' if detector.enabled else '' }}>
-            <span>Enable this detector for Quick check</span>
+            <span>Turn on for Quick check</span>
         </label>
         <div class="form-actions">
             <a class="button button--secondary" href="{{ url_for('detector_settings.index') }}">Cancel</a>

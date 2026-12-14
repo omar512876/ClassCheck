@@ -534,6 +534,10 @@ form.form-paper > .button--full { justify-self: stretch; }
 .choice input[type="checkbox"] { width: 1.25rem; height: 1.25rem; margin: 0; padding: 0; accent-color: var(--primary); flex: none; }
 .choice .count-badge { margin-left: auto; }
 .choice--all { font-weight: 700; }
+.advanced-settings { border: 2px dashed rgb(112 104 94 / 35%); border-radius: var(--radius); padding: 0.55rem 0.7rem; }
+.advanced-settings summary { font-family: "Kalam", cursive; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.advanced-settings summary:focus-visible { outline: 4px solid rgb(233 189 82 / 45%); outline-offset: 2px; }
+.advanced-body { display: grid; gap: 1.15rem; padding-top: 1rem; }
 .count-low { color: var(--mid); font-weight: 700; }
 .heading-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .form-actions--start { justify-content: flex-start; align-items: center; margin-top: 1rem; }
@@ -667,4 +671,74 @@ button.button--danger:disabled { opacity: 0.55; cursor: not-allowed; transform: 
     .heading-actions { width: 100%; }
     .detector-head { flex-direction: column; gap: 0.2rem; }
     .stack-seg { min-width: 1.6rem; }
+}
+
+/* ---------- Mobile: stacked tables, thumb-friendly controls ---------- */
+@media (max-width: 48rem) {
+    .site-main { width: min(100% - 1.5rem, 46rem); }
+    .site-main--wide { width: min(100% - 1.5rem, 56rem); }
+    .site-main--auth { width: min(100% - 1.5rem, 32rem); }
+    .site-header-inner, .site-footer-inner { width: min(100% - 1.5rem, 56rem); }
+}
+
+@media (max-width: 40rem) {
+    body { font-size: 1.0625rem; }
+    .site-main { padding-block: 1.6rem 2.75rem; }
+    .site-header-inner { padding-block: 0.55rem; }
+    .brand { font-size: 1.28rem; padding: 0.3rem 0; }
+    .site-nav { width: 100%; gap: 0.25rem 0.35rem; }
+    .site-nav a, .site-nav-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0; padding: 0.4rem 0.55rem; }
+    .back-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    h1, .page-title { font-size: 1.95rem; }
+    h2 { font-size: 1.45rem; }
+    .lead { font-size: 1.08rem; }
+    .page-heading { margin-bottom: 1.35rem; }
+    .card { padding: 1.1rem; }
+    .empty-state { padding: 1.4rem 1.1rem; }
+    .form-paper { padding: 1.1rem; gap: 1rem; }
+    .button, button.button { min-height: 2.75rem; padding: 0.7rem 1.1rem; }
+    .button--small { min-height: 2.75rem; padding: 0.55rem 0.95rem; }
+    form.form-paper > .button { justify-self: stretch; width: 100%; }
+    .form-actions { flex-direction: column; align-items: stretch; }
+    .form-actions > * { flex: none; width: 100%; }
+    .form-actions form .button { width: 100%; }
+    .form-actions .button { width: 100%; }
+    .heading-actions .button { flex: 1; justify-content: center; }
+    .choice { min-height: 2.75rem; }
+    .advanced-settings summary, .how-to-read summary { min-height: 2.75rem; padding: 0.6rem 0.1rem; }
+    .account-section form { width: 100%; }
+    .account-section form .button { width: 100%; justify-content: center; }
+    .confirm-delete { align-items: center; }
+    .confirm-delete input { width: 1.35rem; height: 1.35rem; margin: 0; }
+    /* Tables become stacked cards; each cell shows its column name via data-label. */
+    .table-paper { padding: 0.35rem 0.7rem; }
+    .table-scroll { overflow: visible; }
+    .classroom-table { white-space: normal; }
+    .classroom-table thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; }
+    .classroom-table, .classroom-table tbody, .classroom-table tr, .classroom-table th, .classroom-table td { display: block; width: 100%; }
+    .classroom-table tr { padding: 0.55rem 0 0.75rem; border-bottom: 2px dashed rgb(112 104 94 / 35%); }
+    .classroom-table tbody tr:last-child { border-bottom: 0; }
+    .classroom-table th, .classroom-table td { padding: 0.28rem 0; border-bottom: 0; }
+    .classroom-table tbody th { font-size: 1.22rem; padding-top: 0.35rem; }
+    .classroom-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.05rem; color: var(--muted); font-family: "Kalam", cursive; font-size: 0.95rem; font-weight: 700; }
+    .table-action { text-align: left; padding-top: 0.5rem; }
+    .row-actions { justify-content: flex-start; }
+    .flag-item .button { flex: 1 1 100%; justify-content: center; }
+    .page-grid { grid-template-columns: 1fr; }
+    .page-transcript form .button { width: 100%; justify-content: center; }
+    .detector-result { min-height: 0; }
+    .overall-result-content .pie-chart-wrap { width: 8.5rem; }
+    .stack-bar { height: 2.2rem; }
+    .verdict-number { font-size: 2.8rem; }
+    .classroom-table td, .classroom-table th, .detector-row p, .flag-item .muted { overflow-wrap: anywhere; }
+    .site-footer { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 22rem) {
+    .site-nav a, .site-nav-link { padding: 0.4rem 0.45rem; }
+    .page-title { font-size: 1.75rem; }
+    .form-paper, .card { padding: 1rem 0.9rem; }
+    .heading-actions { flex-direction: column; }
+    .heading-actions .button { align-self: stretch; flex: none; width: 100%; }
+    .stack-seg { min-width: 1.4rem; }
 }

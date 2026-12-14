@@ -190,6 +190,65 @@ class DetectorSettingsTests(unittest.TestCase):
         self.assertEqual(update[1][5], row["secret_encrypted"])
         self.assertEqual(decrypt_secret(update[1][5]), "hidden-token-123")
 
+    def test_simple_form_save_needs_only_name_url_and_api_key(self):
+        self.db.handler = lambda sql, params, fetch: (
+            [{"detector_count": 0}] if "count(*)" in sql
+            else [{"id": 22}] if "INSERT INTO custom_detectors" in sql
+            else []
+        )
+        response = self.post("/settings/detectors/new", {
+            "name": "My Provider",
+            "url": "https://detector.example/v1/score",
+            "secret": "hidden-token-123",
+            "enabled": "on",
+        })
+        self.assertEqual(response.status_code, 302)
+        params = self.db.ran("INSERT INTO custom_detectors")[0][1]
+        self.assertEqual(params[1], "My Provider")
+        self.assertEqual(params[4], "bearer")
+        self.assertEqual(decrypt_secret(params[6]), "hidden-token-123")
+        self.assertEqual(params[7], "json")
+        self.assertEqual(params[8], "text")
+        self.assertEqual(params[10], "score")
+        self.assertEqual(params[11], "0-1")
+        self.assertEqual(params[13], 5000)
+        self.assertEqual(params[14], 20)
+
+    def test_simple_form_without_api_key_saves_no_auth(self):
+        self.db.handler = lambda sql, params, fetch: (
+            [{"detector_count": 0}] if "count(*)" in sql
+            else [{"id": 23}] if "INSERT INTO custom_detectors" in sql
+            else []
+        )
+        response = self.post("/settings/detectors/new", {
+            "name": "Open Provider",
+            "url": "https://detector.example/v1/score",
+        })
+        self.assertEqual(response.status_code, 302)
+        params = self.db.ran("INSERT INTO custom_detectors")[0][1]
+        self.assertEqual(params[4], "none")
+        self.assertIsNone(params[6])
+
+    def test_explicit_header_auth_without_key_is_rejected(self):
+        response = self.post("/settings/detectors/new", {
+            "name": "Header Provider",
+            "url": "https://detector.example/v1/score",
+            "auth_type": "header",
+            "auth_header_name": "X-API-Key",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Enter an authentication value.", response.get_data(as_text=True))
+        self.assertEqual(self.db.ran("INSERT INTO custom_detectors"), [])
+
+    def test_new_detector_page_leads_with_simple_fields(self):
+        html = self.client.get("/settings/detectors/new").get_data(as_text=True)
+        self.assertIn("Provider name", html)
+        self.assertIn("API key", html)
+        self.assertIn("Advanced settings", html)
+        self.assertLess(html.index("Provider name"), html.index("<details"))
+        self.assertIn('value="text"', html)
+        self.assertIn('value="score"', html)
+
     def test_invalid_score_path_and_out_of_range_fields_are_rejected(self):
         response = self.post("/settings/detectors/new", {
             "name": "School API",

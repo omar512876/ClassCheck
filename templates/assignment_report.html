@@ -82,13 +82,13 @@
                         <tr class="{{ 'row-muted' if s.status == 'excluded' }}">
                             <th scope="row">{{ s.student_name }}</th>
                             {% if s.status == 'analyzed' %}
-                                <td>{{ band_pill(s.band) }}</td>
-                                <td>{{ s.overall_score|round|int }}/100</td>
-                                <td>{{ 'Low' if s.confidence == 'low' else 'Moderate' }}</td>
-                                <td>{{ s.word_count }}</td>
+                                <td data-label="Result">{{ band_pill(s.band) }}</td>
+                                <td data-label="Score">{{ s.overall_score|round|int }}/100</td>
+                                <td data-label="Confidence">{{ 'Low' if s.confidence == 'low' else 'Moderate' }}</td>
+                                <td data-label="Words">{{ s.word_count }}</td>
                                 <td class="table-action"><a class="button button--small button--secondary" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">Details</a></td>
                             {% else %}
-                                <td colspan="4">{{ status_pill(s.status) }}</td>
+                                <td colspan="4" data-label="Status">{{ status_pill(s.status) }}</td>
                                 <td class="table-action">
                                     {% if s.status != 'excluded' %}<a class="button button--small button--secondary" href="{{ url_for('assignments.capture', assignment_id=assignment.id, student_id=s.student_id) }}">Scan</a>{% endif %}
                                 </td>

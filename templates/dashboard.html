@@ -30,8 +30,8 @@
                         {% for c in classrooms %}
                             <tr>
                                 <th scope="row">{{ c.name }}</th>
-                                <td>{{ c.school_year or "-" }}</td>
-                                <td><span class="count-badge">{{ c.student_count }}</span></td>
+                                <td data-label="Year">{{ c.school_year or "-" }}</td>
+                                <td data-label="Students"><span class="count-badge">{{ c.student_count }}</span></td>
                                 <td class="table-action">
                                     <a class="button button--small button--secondary" href="{{ url_for('add_students', classroom_id=c.id) }}">Add students</a>
                                 </td>
