@@ -6,6 +6,7 @@
     --line: #F1E6CF;
     --primary: #D86B4E;
     --primary-hover: #B84E35;
+    --primary-soft: #F6A08F;
     --low: #789779;
     --mid: #AD741E;
     --high: #B94D43;
@@ -25,6 +26,7 @@ html[data-palette="ocean"] {
     --line: #C9E1ED;
     --primary: #187CA6;
     --primary-hover: #126282;
+    --primary-soft: #9CC8DE;
 }
 html[data-palette="forest"] {
     --bg: #EEF5E9;
@@ -34,6 +36,7 @@ html[data-palette="forest"] {
     --line: #D2E3C2;
     --primary: #4C8A3F;
     --primary-hover: #3A6B2F;
+    --primary-soft: #B5D6A8;
 }
 html[data-palette="grape"] {
     --bg: #F4EFFB;
@@ -43,7 +46,17 @@ html[data-palette="grape"] {
     --line: #E1D4F3;
     --primary: #7C4DBE;
     --primary-hover: #633BA0;
+    --primary-soft: #CBADEB;
 }
+
+/* Inline SVG artwork (logo mark + mascots) follows the active palette. */
+.art-ink { fill: var(--ink); }
+.art-primary { fill: var(--primary); }
+.art-surface { fill: var(--surface); }
+.art-soft { fill: var(--primary-soft); }
+.art-ink-stroke { stroke: var(--ink); }
+.art-primary-stroke { stroke: var(--primary); }
+.art-surface-stroke { stroke: var(--surface); }
 
 * { box-sizing: border-box; }
 

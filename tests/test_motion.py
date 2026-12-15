@@ -23,17 +23,19 @@ class MascotMotionMacroTests(unittest.TestCase):
             template = project_app.app.jinja_env.from_string(source)
             return template.render(**context)
 
-    def test_macro_wraps_image_and_defaults_to_lazy(self):
+    def test_macro_wraps_inline_svg_and_defaults_to_lazy(self):
         html = self.render('{% from "_mascot.html" import mascot %}{{ mascot("happy", 110) }}')
         self.assertIn('class="mascot-wrap"', html)
-        self.assertIn('loading="lazy"', html)
+        self.assertIn("<svg", html)
+        self.assertIn("mascot mascot--happy", html)
+        self.assertNotIn("loading=", html)
         self.assertNotIn("data-idle", html)
 
     def test_macro_idle_and_eager_variants(self):
         html = self.render(
             '{% from "_mascot.html" import mascot %}{{ mascot("happy", 180, idle=True, eager=True) }}'
         )
-        self.assertIn('loading="eager"', html)
+        self.assertNotIn("loading=", html)
         self.assertIn("data-idle", html)
         self.assertIn('width="180"', html)
 
@@ -58,7 +60,8 @@ class AnalyzeLoadingTests(unittest.TestCase):
             html = client.get("/analyze").get_data(as_text=True)
         self.assertIn("data-loading", html)
         self.assertIn('id="loading"', html)
-        self.assertIn("mascot-thinking.svg", html)
+        self.assertIn("mascot mascot--thinking", html)
+        self.assertNotIn("mascot-thinking.svg", html)
         self.assertNotIn("data-thinking", html)
 
 
