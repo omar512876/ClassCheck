@@ -547,6 +547,97 @@ def login():
         account_deleted=request.args.get("account_deleted") == "complete",
     )
 
+
+def _is_generic_auth_outcome(error):
+    """Return True for Supabase rejections that must not reveal account state.
+
+    Password recovery and confirmation resend answer with one generic notice
+    whether the address is unknown, already confirmed or otherwise rejected.
+    Configuration, connectivity and rate-limit failures are still surfaced.
+    """
+    code = (error.code or "").lower()
+    if code in (
+        "not_configured",
+        "invalid_configuration",
+        "reset_redirect_not_configured",
+        "redirect_not_configured",
+        "connection_error",
+        "over_request_rate_limit",
+        "over_email_send_rate_limit",
+    ):
+        return False
+    if error.status == 429:
+        return False
+    return error.status is not None and 400 <= error.status < 500
+
+
+@app.route("/recover", methods=["GET", "POST"])
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Email a password reset link to a signed-out user."""
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        if len(email) > 254 or not EMAIL_RE.fullmatch(email):
+            return apology(i18n.t("msg.invalid_email"), 400)
+
+        app_base_url = app.config["APP_BASE_URL"]
+        if not app_base_url:
+            return auth_error_response(
+                SupabaseAuthError("reset_redirect_not_configured"),
+                "password_reset",
+            )
+
+        try:
+            auth_request(
+                "recover",
+                {"email": email},
+                redirect_to=f"{app_base_url}/password-reset",
+            )
+        except SupabaseAuthError as error:
+            if not _is_generic_auth_outcome(error):
+                return auth_error_response(error, "password_reset")
+
+        return render_template(
+            "forgot_password.html",
+            notice=i18n.t("msg.forgot_email_sent"),
+        ), 200
+
+    return render_template("forgot_password.html")
+
+
+@app.route("/resend", methods=["GET", "POST"])
+def resend_confirmation():
+    """Resend the sign-up confirmation email without revealing account state."""
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        if len(email) > 254 or not EMAIL_RE.fullmatch(email):
+            return apology(i18n.t("msg.invalid_email"), 400)
+
+        redirect_url = os.environ.get("SUPABASE_AUTH_REDIRECT_URL", "").strip()
+        if not redirect_url:
+            return auth_error_response(
+                SupabaseAuthError("redirect_not_configured"),
+                "resend_confirmation",
+            )
+
+        try:
+            auth_request(
+                "resend",
+                {"type": "signup", "email": email},
+                redirect_to=redirect_url,
+            )
+        except SupabaseAuthError as error:
+            if not _is_generic_auth_outcome(error):
+                return auth_error_response(error, "resend_confirmation")
+
+        return render_template(
+            "resend.html",
+            notice=i18n.t("msg.resend_email_sent"),
+        ), 200
+
+    return render_template("resend.html")
+
+
 @app.route("/logout", methods=["POST"])
 def logout():
     """Log user out"""
