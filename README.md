@@ -2,19 +2,35 @@
 
 # ClassCheck
 
-## Description
+A web app for teachers, built with Python and Flask. A teacher creates a classroom, adds students and assignments, and captures each student's work ? typed in, or photographed and read with OCR, then confirms it. ClassCheck analyzes every submission with AI-text detectors and shows a separate score from each detector, for example "72% likely AI", with the score green when it's low, orange in the middle and red when it's high. Reports put students in rows and assignments in columns so a teacher can review a whole class at once, compare each student with their own earlier work, and see where the detectors disagree. These scores are indicators, not proof. There is also a quick check for pasting a single piece of text.
 
-ClassCheck is a web app for teachers, built with Python and Flask. A teacher creates a classroom, adds students and assignments, and captures each student's work — typed in, or photographed and read with OCR, then confirmed by the teacher. ClassCheck analyzes every submission with AI-text detectors and shows a separate score from each detector, for example "72% likely AI", with the score green when it's low, orange in the middle and red when it's high. Reports put students in rows and assignments in columns so a teacher can review a whole class at once, compare each student with their own earlier work, and see where the detectors disagree. These scores are indicators, not proof. There is also a quick check for pasting a single piece of text.
+**Live app:** <https://www.classcheck.me>
 
-## The two detectors
+## Highlights
 
-**Perplexity (GPT-2).** Perplexity is basically a measure of how surprised a language model is by a text. Text written by an AI is usually very predictable for a language model, so its perplexity is low. Human writing is messier and less predictable, so the perplexity is higher.
+- Create a classroom, add students and assignments, and capture each student's work ? typed in, or photographed and read with OCR.
+- Every submission is scored by AI-text detectors, with a separate score from each detector.
+- Reports are an interactive grid: rows are students, columns are assignments.
+- A quick check lets you paste a single piece of text.
+- Running on Azure: GitHub Actions builds a Linux container image (Python, CPU-only PyTorch, Tesseract and both models baked in) and publishes it to GitHub Container Registry. Azure runs the app behind HTTPS.
+
+## Screenshots
+
+- [Login](docs/images/login.png)
+- [Quick check](docs/images/quick-check.png)
+
+## More details
+
+### The two detectors
+
+**Perplexity (GPT-2).** Perplexity is basically a measure of how surprised a language model is by a text. Text written by a AI is usually very predictable for a language model, so its perplexity is low. Human writing is messier and less predictable, so the perplexity is higher.
 In my code I give the text to GPT-2, get the average loss, and turn it into perplexity with `exp(loss)`. Then I convert it to a score from 0 to 100: a perplexity of 15 or lower gives 100, 80 or higher gives 0, and anything in between is scaled in a straight line.
+
  I chose those two numbers by hand, so this score is more of a rough indicator than something precise.
 
 **DistilBERT classifier.** The second detector is a DistilBERT model that was already trained to tell AI text from human text (on Hugging Face). The probability of the "AI" class times 100 is the score.
 
-## Files
+### Files
 
 **app.py** has the Flask routes. `/` is the home page. `/analyze` shows the form with GET, and with POST it checks the input, runs every detector and shows the results.
 The detectors are created once when the app starts and put in a list, so adding a third detector would only mean adding it to that list.
@@ -36,7 +52,7 @@ I did it this way because the two detectors are very different inside, but the r
 
 **static/styles.css** is a small stylesheet I wrote with a little help of AI(claude). It uses CSS variables for the colors, works on small screens, and keeps a visible outline on focused elements for keyboard users.
 
-## How to run it
+### How to run it
 
 1. create and activate a virtual environment (Optional) .
 2. Install the requirements: `pip install -r requirements.txt`
@@ -45,13 +61,13 @@ I did it this way because the two detectors are very different inside, but the r
 5. Copy `.env.example` to `.env` and set the generated `SECRET_KEY`, `DETECTOR_SECRET_KEY`, `DATABASE_URL`, `SUPABASE_URL`, `APP_BASE_URL`, `SUPABASE_AUTH_REDIRECT_URL`, and either `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEY`. The app rejects a missing or invalid detector key, rejects Flask secrets shorter than 32 bytes, and runs with debug disabled.
 6. From the `classcheck` folder, run `flask --app app run` and open the link.
 
-## Deploy
+### Deploy
 
-GitHub Actions builds one Linux container image (Python, CPU-only PyTorch, Tesseract and both models baked in) and publishes it to GitHub Container Registry. Azure App Service runs that image behind HTTPS. Follow [DEPLOY.md](DEPLOY.md) for the full click-by-click guide, including the environment variables, Supabase redirect URLs and cost notes.
+GitHub Actions builds one Linux container image (Python, CPU-only PyTorch, Tesseract and both models baked in) and publishes it to GitHub Container Registry. Azure App Service runs that image behind HTTPS. Follow [DEPLOY.md](DEPLOY.md) for the full click-by-click guide, including the environment variables, Supabase redirect URLs and cost notes. The app is live at <https://www.classcheck.me>.
 
 Because the models are downloaded during the Docker build, the deployed container starts without Hugging Face network access. Local development still downloads the models on the first run, as described above.
 
-## Authentication
+### Authentication
 
 Registration, login, and password reset use Supabase Auth's email/password API with the project URL and a public anon/publishable key. Get both from the Supabase project's API settings. Set `APP_BASE_URL` to this app's origin: use `http://127.0.0.1:5000` for local development, or the public HTTPS origin when deployed. Add both the password-reset callback URL (`APP_BASE_URL/password-reset`) and `SUPABASE_AUTH_REDIRECT_URL` to the Supabase redirect allowlist. For confirmation emails, set `SUPABASE_AUTH_REDIRECT_URL` to the desired login URL. The example environment file is configured for local development; replace both values with your public HTTPS URLs when deploying.
 
@@ -61,7 +77,7 @@ Account deletion uses Supabase's Auth Admin API. Configure `SUPABASE_SERVICE_ROL
 
 Enable **Confirm email** in the Supabase project's Auth settings before allowing registrations. The app does not create a session unless Supabase returns an email-confirmed timestamp for the authenticated user. Keep confirmation enabled in Supabase; the application cannot change that project-level setting.
 
-Set `SUPABASE_AUTH_REDIRECT_URL` to the public login page where users should land after confirming (for example, `https://your-domain.example/login`). Add that exact URL to **Authentication → URL Configuration → Redirect URLs** in Supabase, and set the **Site URL** to your public app URL instead of localhost. The signup request passes the configured redirect to Supabase, so confirmation emails no longer use the project's localhost fallback. For local development, use a localhost URL that is also allowlisted in Supabase.
+Set `SUPABASE_AUTH_REDIRECT_URL` to the public login page where users should land after confirming (for example, `https://your-domain.example/login`). Add that exact URL to **Authentication > URL Configuration > Redirect URLs** in Supabase, and set the **Site URL** to your public app URL instead of localhost. The signup request passes the configured redirect to Supabase, so confirmation emails no longer use the project's localhost fallback. For local development, use a localhost URL that is also allowlisted in Supabase.
 
 The existing `teachers.id` remains the bigint referenced by `classrooms.teacher_id`. Add a nullable unique UUID column for the Supabase identity before deploying this version:
 
@@ -93,7 +109,7 @@ Apply `migrations/002_api_detectors.sql` after the `teachers` table and `001_ass
 
 Set `DETECTOR_SECRET_KEY` in `.env` to the URL-safe Fernet key generated above. Authentication values are encrypted before storage and are never shown in the settings pages. If the key is rotated, previously saved values cannot be decrypted; edit each affected detector and re-enter its key. The app displays this state without failing to start.
 
-Open **Your detectors** and save a detector with just a provider name, its HTTPS endpoint, and an optional API key. The technical settings (authentication method, request format, text-field name, optional static JSON fields, response score path, score scale, invert, character limit, and timeout) sit in an **Advanced settings** section with sensible defaults — JSON requests, a `text` field, a `score` response path on a 0-1 scale, Bearer auth when a key is entered, 5,000 characters, and a 20-second timeout — so they only need changing for providers with an unusual API shape. If a key is entered it is sent as Bearer unless Advanced says otherwise; leaving the key blank saves a no-auth detector. A path such as `result.ai_probability` reads nested JSON keys; `scores[0].ai` reads the first array item. Paths accept keys and numeric array indexes only. Scores are validated and converted to 0-100.
+Open **Your detectors** and save a detector with just a provider name, its HTTPS endpoint, and an optional API key. The technical settings (authentication method, request format, text-field name, optional static JSON fields, response score path, score scale, invert, character limit, and timeout) sit in an **Advanced settings** section with sensible defaults ? JSON requests, a `text` field, a `score` response path on a 0-1 scale, Bearer auth when a key is entered, 5,000 characters, and a 20-second timeout ? so they only need changing for providers with an unusual API shape. If a key is entered it is sent as Bearer unless Advanced says otherwise; leaving the key blank saves a no-auth detector. A path such as `result.ai_probability` reads nested JSON keys; `scores[0].ai` reads the first array item. Paths accept keys and numeric array indexes only. Scores are validated and converted to 0-100.
 
 Custom APIs are not called unless selected on **Quick check**. Selection is unchecked by default; each selected API receives one request with at most its configured first `max_chars` characters. Built-in detectors remain chunked and determine the overall verdict whenever they return a usable score. Custom results are shown separately and do not affect that verdict unless all built-in detectors fail to score.
 
@@ -107,7 +123,7 @@ Run the API migration on every deployment before enabling this feature. The migr
 
 The first time you start it, it downloads GPT-2 and DistilBERT from Hugging Face. That takes a few minutes and a few hundred MB, so you need internet for the first run. After that it uses the cached files. It also takes a few seconds to start because both models are loaded into memory.
 
-## Quick check and assignments
+### Quick check and assignments
 
 **Quick check** (`/analyze`) is a free, standalone check for any passage. It is not tied to a classroom or a student, and nothing you paste is saved.
 
@@ -125,13 +141,13 @@ Long texts are checked in chunks (up to about 12,000 characters) instead of only
 
 **Where the data goes.** The app does not create photo files or image records. It stores OCR text temporarily by page for review, then retains only the confirmed transcript, confidence supplied by Tesseract (when available), and existing detector results. Database migrations must be applied before deploying this version; on startup, the app also removes legacy app-generated JPEGs under `instance/uploads/`.
 
-### OCR installation
+#### OCR installation
 
 `pytesseract` is installed by `requirements.txt`; the Tesseract executable and English language data must also be installed on the application host. On Debian/Ubuntu hosts, install `tesseract-ocr` (and the relevant `tesseract-ocr-<language>` package for additional languages). On Windows, install Tesseract and make sure `tesseract.exe` is on `PATH`. For Azure, include the executable and language data in the app image or deployment setup; no OCR artifacts are written to persistent local paths. `OCR_LANG` selects Tesseract languages and defaults to `eng`.
 
 For an existing deployment, run `migrations/002_temporary_ocr.sql` after `001_assignments.sql` and before serving requests with this release. The migration removes old page filename references and unconfirmed photo submissions; application startup deletes legacy random-name JPEG files from its old `instance/uploads/` tree.
 
-## Reports
+### Reports
 
 **Reports** (`/reports`) is one interactive grid per class. Rows are students, columns are assignments, every cell is one submission. The same report shell and the same JSON envelope (`header`, `summary`, `breakdown`, `items`, `meta`) power every scope:
 
@@ -140,7 +156,7 @@ For an existing deployment, run `migrations/002_temporary_ocr.sql` after `001_as
 - Filter chips (All, Needs attention, Missing, Changed from baseline), row sorting (name or highest signal), a tooltip on hover/focus, arrow-key cell navigation, Enter to open, Escape to close, and deep links such as `/reports/class/12?filter=attention&sort=signal&open=submission-44`.
 - Bands are **Low** (under 30), **Mixed** (30 to 60), **High signal** (over 60) and **Missing**. They are never shown by color alone: each cell also has a number, a symbol and a pattern. Detector disagreement (more than 30 points apart) gets its own marker and a note instead of being hidden in the average. Every report says scores are indicators, not proof, and compares a student with their own earlier work rather than only with classmates.
 
-### Applying the reports migration
+#### Applying the reports migration
 
 Run `migrations/003_reports.sql` after `001_assignments.sql`, `002_api_detectors.sql` and `002_temporary_ocr.sql`. It is additive and idempotent: it adds `assignments.due_date` and `submissions.submitted_at`, plus `analysis_runs` (immutable, versioned runs with an UPDATE-blocking trigger), `analysis_run_detectors`, `analysis_run_segments`, `report_rollups` (a rebuildable cache, never the source of truth) and `report_snapshots` (frozen copies with a public share token). All new tables have row-level security enabled.
 
@@ -158,13 +174,13 @@ New analyses append a new run version automatically, so results are never overwr
 
 The demo class has 25 students, 6 assignments with due dates, missing work, detector disagreements, one not-yet-analyzed submission, one excluded student and one student whose last score jumps sharply from their earlier work. Re-running the seed replaces only that demo class.
 
-### Printing, sharing and export
+#### Printing, sharing and export
 
-- **Print / Save PDF** opens a print-ready HTML report (`/reports/print/<scope>/<id>`) and creates a frozen snapshot; use the browser's Print → Save as PDF. No PDF dependency is needed.
+- **Print / Save PDF** opens a print-ready HTML report (`/reports/print/<scope>/<id>`) and creates a frozen snapshot; use the browser's Print ? Save as PDF. No PDF dependency is needed.
 - **Create share link** freezes the current report (`POST /api/reports/<scope>/<id>/snapshot`, CSRF-protected) and returns a public read-only `/reports/snapshot/<token>` link. Later analyses do not change that copy.
 - **Download reports (ZIP)** on the class page exports one print-ready HTML report per student (`/reports/export/class/<id>.zip`), and `/reports/export/assignment/<id>.zip` exports one per submission. The ZIP is built with Python's standard library `zipfile`.
 
-## Limitations
+### Limitations
 
 AI detection is not reliable, and I don't want to pretend this project fixes that.
 
@@ -175,6 +191,6 @@ AI detection is not reliable, and I don't want to pretend this project fixes tha
 - Low perplexity doesn't prove a text is AI. Simple or formal writing can have low perplexity too, and so can writing by people who are not native English speakers.
 - The classifier can be wrong, and how well it works depends on the style, length and topic of the text and on the data it was trained on.
 
-## Technologies
+### Technologies
 
 Python, Flask, PyTorch, Hugging Face Transformers, HTML,CSS..
