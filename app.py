@@ -63,6 +63,16 @@ def too_large(_error):
     return apology("That upload is too large. Send fewer or smaller photos at a time.", 413)
 
 
+@app.errorhandler(404)
+def not_found(_error):
+    return apology("This page wandered off. Check the address, or head back to your classrooms.", 404)
+
+
+@app.errorhandler(500)
+def internal_error(_error):
+    return apology("That was on us, not on you. Try again in a moment.", 500)
+
+
 def parse_names(raw):
     """One name per line -> cleaned, de-duplicated (case-insensitive) list."""
     seen, names = set(), []

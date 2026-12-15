@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "_components.html" import status_pill, band_pill %}
+{% from "_mascot.html" import mascot %}
 
 {% block title %}{{ assignment.title }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
@@ -41,13 +42,17 @@
                 </a>
             {% endif %}
             {% if ready %}
-                <form action="{{ url_for('assignments.analyze_all', assignment_id=assignment.id) }}" method="post">
+                <form action="{{ url_for('assignments.analyze_all', assignment_id=assignment.id) }}" method="post" data-thinking="assignment-thinking-status">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="button {{ 'button--secondary' if next_pending else '' }}" type="submit">Analyze {{ ready }} submission{{ 's' if ready != 1 }}</button>
                 </form>
             {% endif %}
         </div>
-        {% if ready %}<p class="field-hint">Analysis can take a few seconds per student. Keep this tab open.</p>{% endif %}
+        {% if ready %}<p class="field-hint">Analysis can take a few seconds per student. Keep this tab open.</p>
+        <div id="assignment-thinking-status" class="thinking-status" role="status" aria-live="polite" hidden>
+            {{ mascot('thinking', 120) }}
+            <p>Checky is reading the text...</p>
+        </div>{% endif %}
     </section>
 
     {% for c in classrooms %}

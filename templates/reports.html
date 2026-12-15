@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}Reports · {{ classroom.name }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
@@ -148,17 +149,9 @@
         {% endif %}
         <noscript><p class="muted">The grid is readable without JavaScript. Open a student or assignment from the links in the page header rows to see details.</p></noscript>
     {% elif report['items'] %}
-        <div class="empty-state">
-            <h2>No assignments yet</h2>
-            <p class="muted">Create an assignment for this class and its column will appear here.</p>
-            <a class="button" href="{{ url_for('assignments.new') }}">Create an assignment</a>
-        </div>
+        {{ empty_state("No assignments yet", "Create an assignment for this class and its column will appear here.", action_url=url_for('assignments.new'), action_label="Create an assignment") }}
     {% else %}
-        <div class="empty-state">
-            <h2>No students yet</h2>
-            <p class="muted">Add students to {{ classroom.name }} to start its report.</p>
-            <a class="button" href="{{ url_for('add_students', classroom_id=classroom.id) }}">Add students</a>
-        </div>
+        {{ empty_state("No students yet", "Add students to " ~ classroom.name ~ " to start its report.", action_url=url_for('add_students', classroom_id=classroom.id), action_label="Add students") }}
     {% endif %}
 
     <aside class="report-drawer" id="report-drawer" role="dialog" aria-modal="false"

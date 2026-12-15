@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>ClassCheck</title>
+  <g transform="rotate(-4 64 64)" stroke-linejoin="round" stroke-linecap="round">
+    <path transform="translate(7 7)" fill="#332F2A" d="M64 42C50 31 23 37 24 67C25 93 44 114 58 109C62 108 66 108 70 109C84 114 104 93 104 67C105 37 78 31 64 42Z"/>
+    <path fill="#D86B4E" stroke="#332F2A" stroke-width="7" d="M64 42C50 31 23 37 24 67C25 93 44 114 58 109C62 108 66 108 70 109C84 114 104 93 104 67C105 37 78 31 64 42Z"/>
+    <path fill="none" stroke="#332F2A" stroke-width="8" d="M64 42C63 32 65 24 71 17"/>
+    <path fill="#FFF8E8" stroke="#332F2A" stroke-width="5" d="M70 25C79 12 95 11 100 17C94 28 80 31 70 25Z"/>
+    <path fill="none" stroke="#FFF8E8" stroke-width="16" d="M44 70C52 77 57 83 61 90C69 74 79 62 90 51"/>
+  </g>
+</svg>

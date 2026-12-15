@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF8E8">
     <meta name="view-transition" content="same-origin">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
     <title>ClassCheck | {% block title %}Home{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +16,7 @@
     <div class="site-frame paper-grain">
         <header class="site-header">
             <div class="site-header-inner">
-                <a class="brand" href="{{ url_for('dashboard') }}">ClassCheck</a>
+                <a class="brand" href="{{ url_for('dashboard') }}"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt=""><span class="brand__name">ClassCheck</span></a>
                 <nav class="site-nav" aria-label="Primary navigation">
                     {% if session.get("user_id") %}
                         <a href="{{ url_for('dashboard') }}">Classrooms</a>

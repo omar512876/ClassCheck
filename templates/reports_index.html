@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}Reports{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
@@ -50,10 +51,6 @@
             </div>
         </div>
     {% else %}
-        <div class="empty-state">
-            <h2>No classes yet</h2>
-            <p class="muted">Create a class first, then its report will appear here.</p>
-            <a class="button" href="{{ url_for('add_classroom') }}">Add a class</a>
-        </div>
+        {{ empty_state("No classes yet", "Create a class first, then its report will appear here.", action_url=url_for('add_classroom'), action_label="Add a class") }}
     {% endif %}
 {% endblock %}
