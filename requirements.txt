@@ -8,3 +8,4 @@ python-dotenv==1.2.4
 Pillow==13.0.0
 pytesseract==0.3.13
 cryptography==50.0.2
+gunicorn==27.0.1

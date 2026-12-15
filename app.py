@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 from flask import Flask, flash, g, render_template, redirect, abort, request, session
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 import psycopg2
 
 import i18n
@@ -28,7 +29,32 @@ from detectors.bert_classifier import DistilBertDetector
 load_dotenv()
 validate_secret_key()
 
+REQUIRED_PRODUCTION_ENV = ("SECRET_KEY", "DATABASE_URL", "SUPABASE_URL")
+
+
+def validate_production_env():
+    """Fail at startup, not on the first request, when a container is misconfigured."""
+    if os.environ.get("APP_ENV", "").strip().lower() != "production":
+        return
+    missing = [
+        name for name in REQUIRED_PRODUCTION_ENV
+        if not os.environ.get(name, "").strip()
+    ]
+    if not (
+        os.environ.get("SUPABASE_ANON_KEY", "").strip()
+        or os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    ):
+        missing.append("SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY")
+    if missing:
+        raise RuntimeError(
+            "Missing required production environment variables: " + ", ".join(missing)
+        )
+
+
+validate_production_env()
+
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 secret_key = os.environ.get("SECRET_KEY", "")
 if len(secret_key.encode("utf-8")) < 32:
     raise RuntimeError(
@@ -39,10 +65,33 @@ app.secret_key = secret_key
 app.config["DEBUG"] = False
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+
+def env_flag(name):
+    """Read a boolean environment variable; empty/unset means False."""
+    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+# Azure terminates HTTPS; COOKIE_SECURE=1 keeps local http development working.
+app.config["SESSION_COOKIE_SECURE"] = env_flag("COOKIE_SECURE")
 app.config["APP_BASE_URL"] = os.environ.get("APP_BASE_URL", "").strip().rstrip("/")
-# Allow the maximum page batch plus multipart overhead; each image has its own 5 MB limit.
+# Uploads need room for the maximum page batch plus multipart overhead; each image
+# has its own 5 MB limit. Plain text/JSON requests are capped at 1 MB below.
 app.config["MAX_CONTENT_LENGTH"] = MAX_PAGES_PER_STUDENT * MAX_FILE_BYTES + 1024 * 1024
+MAX_TEXT_BODY_BYTES = 1024 * 1024
 cleanup_legacy_uploads(os.path.join(app.instance_path, "uploads"))
+
+
+@app.before_request
+def limit_text_request_body():
+    """Protect memory and time: only photo uploads may send more than 1 MB."""
+    if (
+        request.mimetype != "multipart/form-data"
+        and (request.content_length or 0) > MAX_TEXT_BODY_BYTES
+    ):
+        abort(413)
+
+
 CSRFProtect(app)
 
 
@@ -109,9 +158,15 @@ app.config["DETECTORS"] = DETECTORS  # used by the assignments blueprint
 app.register_blueprint(assignments_bp)
 app.register_blueprint(detector_settings_bp)
 app.register_blueprint(reports_bp)
-MAX_CHARS = 5000
+MAX_CHARS = 30000
 MAX_STUDENTS_PER_BATCH = 200
 MAX_NAME_LENGTH = 100
+
+
+@app.route("/healthz")
+def healthz():
+    """Liveness probe for the container platform: no login, database or models."""
+    return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 @app.errorhandler(413)

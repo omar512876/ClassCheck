@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+.vscode
+__pycache__
+*.pyc
+venv
+.venv
+instance
+tests
+flask_session
+*.md
+*.7z
+*.zip

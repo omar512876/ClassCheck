@@ -45,6 +45,12 @@ I did it this way because the two detectors are very different inside, but the r
 5. Copy `.env.example` to `.env` and set the generated `SECRET_KEY`, `DETECTOR_SECRET_KEY`, `DATABASE_URL`, `SUPABASE_URL`, `APP_BASE_URL`, `SUPABASE_AUTH_REDIRECT_URL`, and either `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEY`. The app rejects a missing or invalid detector key, rejects Flask secrets shorter than 32 bytes, and runs with debug disabled.
 6. From the `classcheck` folder, run `flask --app app run` and open the link.
 
+## Deploy
+
+GitHub Actions builds one Linux container image (Python, CPU-only PyTorch, Tesseract and both models baked in) and publishes it to GitHub Container Registry. Azure App Service runs that image behind HTTPS. Follow [DEPLOY.md](DEPLOY.md) for the full click-by-click guide, including the environment variables, Supabase redirect URLs and cost notes.
+
+Because the models are downloaded during the Docker build, the deployed container starts without Hugging Face network access. Local development still downloads the models on the first run, as described above.
+
 ## Authentication
 
 Registration, login, and password reset use Supabase Auth's email/password API with the project URL and a public anon/publishable key. Get both from the Supabase project's API settings. Set `APP_BASE_URL` to this app's origin: use `http://127.0.0.1:5000` for local development, or the public HTTPS origin when deployed. Add both the password-reset callback URL (`APP_BASE_URL/password-reset`) and `SUPABASE_AUTH_REDIRECT_URL` to the Supabase redirect allowlist. For confirmation emails, set `SUPABASE_AUTH_REDIRECT_URL` to the desired login URL. The example environment file is configured for local development; replace both values with your public HTTPS URLs when deploying.
