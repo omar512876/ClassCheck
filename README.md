@@ -99,6 +99,15 @@ Do not bulk-link legacy profiles by matching email. Existing accounts created wi
 
 Profile settings are available at `/profile`. Password-reset email and account deletion actions are CSRF-protected POSTs. Deletion requires explicit confirmation, removes the Supabase Auth user, and then removes the teacher's local students, classrooms, and teacher profile. Logging out is also a CSRF-protected POST.
 
+After a newly registered account confirms its email and logs in for the first time, ClassCheck sends it to `/welcome` once to choose a favorite color palette and font. The choice is saved in the appearance cookies and the account's `teachers.appearance_onboarded` flag. Apply `migrations/004_onboarding_appearance.sql` before deploying this version: existing teacher rows are treated as already onboarded, while new rows start with the welcome step pending.
+
+```sql
+ALTER TABLE teachers
+    ADD COLUMN IF NOT EXISTS appearance_onboarded BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE teachers
+    ALTER COLUMN appearance_onboarded SET DEFAULT FALSE;
+```
+
 ### Student data and photos
 
 The app stores student names and confirmed assignment text in the configured database. Assignment images are validated and processed by the locally installed Tesseract OCR engine using request-scoped temporary data; they are not saved to the database or a persistent storage service. Request upload streams are closed after OCR, including when processing fails. Only page text is temporarily stored while the teacher reviews it; after confirmation, that page-level staging data is removed and the single confirmed transcript is retained with the detection results. No third-party OCR service receives student work. Review applicable student-data protection requirements before collecting children's work.

@@ -123,6 +123,42 @@ def select_appearance():
     g.font = _appearance_choice("font", APPEARANCE_FONTS)
 
 
+ONBOARDING_EXEMPT_ENDPOINTS = {"welcome", "logout", "static"}
+
+
+@app.before_request
+def require_appearance_onboarding():
+    """Keep a newly verified account on the welcome step until it is completed."""
+    if not session.get("needs_appearance_onboarding"):
+        return None
+    if not session.get("user_id"):
+        session.pop("needs_appearance_onboarding", None)
+        return None
+    if request.endpoint in ONBOARDING_EXEMPT_ENDPOINTS:
+        return None
+    return redirect("/welcome")
+
+
+def _set_appearance_cookies(response, palette, font):
+    response.set_cookie(
+        "classcheck_palette", palette,
+        max_age=APPEARANCE_COOKIE_MAX_AGE, path="/", samesite="Lax",
+    )
+    response.set_cookie(
+        "classcheck_font", font,
+        max_age=APPEARANCE_COOKIE_MAX_AGE, path="/", samesite="Lax",
+    )
+    return response
+
+
+def _appearance_onboarded(teacher_id):
+    rows = query(
+        "SELECT appearance_onboarded FROM teachers WHERE id = %s",
+        (teacher_id,),
+    )
+    return bool(rows and rows[0].get("appearance_onboarded"))
+
+
 @app.context_processor
 def inject_appearance():
     return {
@@ -529,6 +565,11 @@ def login():
 
         try:
             teacher_id = get_or_create_teacher_id(user)
+            onboarded = (
+                _appearance_onboarded(teacher_id)
+                if teacher_id is not None
+                else True
+            )
         except psycopg2.Error:
             return apology(i18n.t("msg.profile_unavailable"), 503)
         if teacher_id is None:
@@ -536,6 +577,12 @@ def login():
 
         session.clear()
         session["user_id"] = teacher_id
+
+        # A newly confirmed account chooses its palette and font once before
+        # continuing to the app.
+        if not onboarded:
+            session["needs_appearance_onboarding"] = True
+            return redirect("/welcome")
 
         # Redirect user to home page
         flash(i18n.t("msg.logged_in_flash"))
@@ -561,10 +608,53 @@ def logout():
 
 def get_signed_in_teacher():
     rows = query(
-        "SELECT name, email, supabase_user_id FROM teachers WHERE id = %s",
+        "SELECT name, email, supabase_user_id, appearance_onboarded "
+        "FROM teachers WHERE id = %s",
         (session["user_id"],),
     )
     return rows[0] if rows else None
+
+
+def _validated_appearance_fields():
+    palette = (request.form.get("palette") or "default").strip()
+    if palette not in APPEARANCE_PALETTES:
+        palette = "default"
+    font = (request.form.get("font") or "default").strip()
+    if font not in APPEARANCE_FONTS:
+        font = "default"
+    return palette, font
+
+
+@app.route("/welcome", methods=["GET", "POST"])
+@login_required
+def welcome():
+    """Ask a new teacher to choose their favorite color and font once."""
+    teacher = get_signed_in_teacher()
+    if teacher is None:
+        session.clear()
+        return apology(i18n.t("msg.profile_not_found"), 404)
+
+    if teacher.get("appearance_onboarded"):
+        session.pop("needs_appearance_onboarding", None)
+        return redirect("/")
+
+    if request.method == "POST":
+        palette, font = _validated_appearance_fields()
+        try:
+            query(
+                "UPDATE teachers SET appearance_onboarded = TRUE WHERE id = %s",
+                (session["user_id"],),
+                fetch=False,
+            )
+        except psycopg2.Error:
+            return apology(i18n.t("msg.profile_unavailable"), 503)
+
+        session.pop("needs_appearance_onboarding", None)
+        flash(i18n.t("onboarding.saved"))
+        response = redirect("/")
+        return _set_appearance_cookies(response, palette, font)
+
+    return render_template("welcome.html")
 
 
 @app.route("/profile")
@@ -585,24 +675,11 @@ def appearance():
         session.clear()
         return apology(i18n.t("msg.profile_not_found"), 404)
 
-    palette = (request.form.get("palette") or "default").strip()
-    if palette not in APPEARANCE_PALETTES:
-        palette = "default"
-    font = (request.form.get("font") or "default").strip()
-    if font not in APPEARANCE_FONTS:
-        font = "default"
+    palette, font = _validated_appearance_fields()
 
     flash(i18n.t("profile.appearance_saved"))
     response = redirect("/profile")
-    response.set_cookie(
-        "classcheck_palette", palette,
-        max_age=APPEARANCE_COOKIE_MAX_AGE, path="/", samesite="Lax",
-    )
-    response.set_cookie(
-        "classcheck_font", font,
-        max_age=APPEARANCE_COOKIE_MAX_AGE, path="/", samesite="Lax",
-    )
-    return response
+    return _set_appearance_cookies(response, palette, font)
 
 
 @app.route("/profile/password-reset", methods=["POST"])
