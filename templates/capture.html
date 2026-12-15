@@ -4,7 +4,7 @@
 {% block title %}Scan {{ sub.student_name }}{% endblock %}
 
 {% block main %}
-    <a class="back-link" href="{{ url_for('assignments.detail', assignment_id=sub.assignment_id) }}">Back to {{ sub.assignment_title }}</a>
+    <a class="back-link" href="{{ url_for('assignments.detail', assignment_id=sub.assignment_id) }}">{{ t('capture.back', title=sub.assignment_title) }}</a>
     <div class="page-heading page-heading--left">
         <h1 class="page-title">{{ sub.student_name }}</h1>
         <p class="lead">{{ sub.classroom_name }} · {{ status_pill(sub.status) }}</p>
@@ -12,18 +12,18 @@
 
     {% if sub.status == 'excluded' %}
         <section class="empty-state">
-            <h2>Excluded from this assignment</h2>
-            <p class="muted">This student's work will not be scanned or analyzed.</p>
+            <h2>{{ t('capture.excluded_title') }}</h2>
+            <p class="muted">{{ t('capture.excluded_message') }}</p>
             <form action="{{ url_for('assignments.set_status', assignment_id=sub.assignment_id, student_id=sub.student_id) }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="button" name="action" value="include" type="submit">Include again</button>
+                <button class="button" name="action" value="include" type="submit">{{ t('capture.include_again') }}</button>
             </form>
         </section>
     {% else %}
         {% if sub.status == 'failed' and sub.error %}
-            <p class="notice" role="alert">Last attempt failed: {{ sub.error }}</p>
+            <p class="notice" role="alert">{{ t('capture.failed_notice', error=sub.error) }}</p>
         {% elif sub.status == 'review' %}
-            <p class="notice">Review the OCR transcript, correct mistakes, and confirm it before analysis. Handwriting may not be recognized accurately.</p>
+            <p class="notice">{{ t('capture.review_notice') }}</p>
         {% endif %}
 
         <form action="{{ url_for('assignments.capture', assignment_id=sub.assignment_id, student_id=sub.student_id) }}"
@@ -31,43 +31,43 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="upload">
             <div class="field-group">
-                <label for="camera">Take a photo</label>
+                <label for="camera">{{ t('capture.photo_label') }}</label>
                 <input id="camera" type="file" name="photos" accept="image/*" capture="environment">
-                <p class="field-hint">Lay the page flat in good light and fill the frame. Each image must be {{ max_file_mb }} MB or smaller.</p>
+                <p class="field-hint">{{ t('capture.photo_hint', mb=max_file_mb) }}</p>
             </div>
             <div class="field-group">
-                <label for="gallery">Or choose photos from this device</label>
+                <label for="gallery">{{ t('capture.gallery_label') }}</label>
                 <input id="gallery" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
-                <p class="field-hint">JPEG, PNG, or WebP; up to {{ max_pages }} pages per student and {{ max_file_mb }} MB per image. Pages are read in upload order. Images are discarded after OCR.</p>
+                <p class="field-hint">{{ t('capture.gallery_hint', pages=max_pages, mb=max_file_mb) }}</p>
             </div>
             <div class="form-actions">
-                <button class="button button--secondary" type="submit" name="then" value="stay">Read photos</button>
-                <button class="button" type="submit" name="then" value="next">Read &amp; next student</button>
+                <button class="button button--secondary" type="submit" name="then" value="stay">{{ t('capture.read_photos') }}</button>
+                <button class="button" type="submit" name="then" value="next">{{ t('capture.read_next') }}</button>
             </div>
         </form>
 
         {% if pages %}
             <section class="results-section" aria-labelledby="pages-title">
-                <h2 id="pages-title" class="section-title">OCR text by page ({{ pages|length }})</h2>
-                <p class="field-hint">Pages stay in upload order. Remove an incorrect page or replace it with a clearer image before confirming.</p>
+                <h2 id="pages-title" class="section-title">{{ t('capture.pages_title', count=pages|length) }}</h2>
+                <p class="field-hint">{{ t('capture.pages_hint') }}</p>
                 <ul class="page-grid">
                     {% for p in pages %}
                         <li class="card page-transcript">
-                            <h3>Page {{ loop.index }}{% if p.ocr_confidence is not none %} · OCR confidence {{ p.ocr_confidence|round|int }}%{% endif %}</h3>
+                            <h3>{{ t('capture.page_heading', index=loop.index) }}{% if p.ocr_confidence is not none %} · {{ t('capture.ocr_confidence', pct=p.ocr_confidence|round|int) }}{% endif %}</h3>
                             {% if p.page_text %}
                                 <p class="page-transcript-text">{{ p.page_text }}</p>
                             {% else %}
-                                <p class="notice" role="status">No readable text was found on this page. Replace or remove it.</p>
+                                <p class="notice" role="status">{{ t('capture.no_text') }}</p>
                             {% endif %}
                             <form action="{{ url_for('assignments.replace_page', assignment_id=sub.assignment_id, student_id=sub.student_id, page_id=p.id) }}" method="post" enctype="multipart/form-data" class="inline-form">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <label for="replacement-{{ p.id }}">Replace page {{ loop.index }}</label>
+                                <label for="replacement-{{ p.id }}">{{ t('capture.replace_label', index=loop.index) }}</label>
                                 <input id="replacement-{{ p.id }}" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
-                                <button class="button button--small button--secondary" type="submit">Read replacement</button>
+                                <button class="button button--small button--secondary" type="submit">{{ t('capture.read_replacement') }}</button>
                             </form>
                             <form action="{{ url_for('assignments.delete_page', assignment_id=sub.assignment_id, student_id=sub.student_id, page_id=p.id) }}" method="post" class="inline-form">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="button button--small button--secondary" type="submit">Remove page {{ loop.index }}</button>
+                                <button class="button button--small button--secondary" type="submit">{{ t('capture.remove_page', index=loop.index) }}</button>
                             </form>
                         </li>
                     {% endfor %}
@@ -79,31 +79,31 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="confirm">
                 <div class="field-group">
-                    <label for="review_text">Review and correct the complete transcript</label>
+                    <label for="review_text">{{ t('capture.review_label') }}</label>
                     <textarea id="review_text" name="review_text" rows="12" maxlength="{{ max_chars }}" required
                               data-count-target="review-word-count" data-count-mode="words" data-count-unit="word">{{ review_text }}</textarea>
-                    <p class="field-hint"><span id="review-word-count" aria-live="polite">0 words</span> · This confirmed text is the only content sent to the detectors.</p>
+                    <p class="field-hint"><span id="review-word-count" aria-live="polite">{{ t('wordcount.words', count=0) }}</span> · {{ t('capture.confirmed_hint') }}</p>
                 </div>
-                <div class="form-actions"><button class="button" type="submit">Confirm transcript</button></div>
+                <div class="form-actions"><button class="button" type="submit">{{ t('capture.confirm_transcript') }}</button></div>
             </form>
         {% endif %}
 
         <details class="card how-to-read" {% if manual_text %}open{% endif %}>
-            <summary>No photo, or prefer to enter the text? Type or paste it instead</summary>
+            <summary>{{ t('capture.manual_summary') }}</summary>
             <form action="{{ url_for('assignments.capture', assignment_id=sub.assignment_id, student_id=sub.student_id) }}" method="post" class="form-paper">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="text">
                 <div class="field-group">
-                    <label for="manual_text">Student's text</label>
+                    <label for="manual_text">{{ t('capture.manual_label') }}</label>
                     <textarea id="manual_text" name="manual_text" rows="8" maxlength="20000">{{ manual_text }}</textarea>
                 </div>
-                <div class="form-actions"><button class="button" type="submit">Save text</button></div>
+                <div class="form-actions"><button class="button" type="submit">{{ t('capture.save_text') }}</button></div>
             </form>
         </details>
 
         <form action="{{ url_for('assignments.set_status', assignment_id=sub.assignment_id, student_id=sub.student_id) }}" method="post" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="link-button" name="action" value="exclude" type="submit">Exclude this student (for example, absent)</button>
+            <button class="link-button" name="action" value="exclude" type="submit">{{ t('capture.exclude_student') }}</button>
         </form>
     {% endif %}
 {% endblock %}

@@ -4,6 +4,8 @@ from pathlib import Path
 from flask import Flask, render_template, session
 from flask_wtf.csrf import CSRFProtect
 
+import i18n
+
 
 ROOT = Path(__file__).resolve().parents[1]
 app = Flask(
@@ -13,6 +15,9 @@ app = Flask(
 )
 app.secret_key = "template-test-secret-key-at-least-32-bytes"
 CSRFProtect(app)
+app.jinja_env.globals["t"] = lambda key, **values: i18n.translate("en", key, **values)
+app.jinja_env.globals["current_lang"] = "en"
+app.jinja_env.globals["is_rtl"] = False
 for endpoint, rule in (
     ("dashboard", "/"),
     ("login", "/login"),
@@ -33,6 +38,11 @@ for endpoint, rule in (("assignments.index", "/assignments"), ("assignments.new"
 app.add_url_rule(
     "/classrooms/<int:classroom_id>/students/add",
     endpoint="add_students",
+    view_func=lambda classroom_id: "",
+)
+app.add_url_rule(
+    "/classrooms/<int:classroom_id>",
+    endpoint="classroom_detail",
     view_func=lambda classroom_id: "",
 )
 

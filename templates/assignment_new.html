@@ -1,35 +1,35 @@
 {% extends "layout.html" %}
 {% from "_mascot.html" import empty_state %}
 
-{% block title %}New assignment{% endblock %}
+{% block title %}{{ t('assignment_new.title') }}{% endblock %}
 
 {% block main %}
-    <a class="back-link" href="{{ url_for('assignments.index') }}">Back to assignments</a>
+    <a class="back-link" href="{{ url_for('assignments.index') }}">{{ t('nav.assignments') }}</a>
     <div class="page-heading page-heading--left">
-        <h1 class="page-title">New assignment</h1>
-        <p class="lead">Name it, choose who it is for, then scan the work.</p>
+        <h1 class="page-title">{{ t('assignment_new.title') }}</h1>
+        <p class="lead">{{ t('assignment_new.lead') }}</p>
     </div>
 
     {% if not classrooms %}
-        {{ empty_state("Add a classroom first", "Assignments are linked to the classrooms whose work you scan.", action_url=url_for('add_classroom'), action_label="Add classroom") }}
+        {{ empty_state(t('assignment_new.no_classrooms_title'), t('assignment_new.no_classrooms_message'), action_url=url_for('add_classroom'), action_label=t('assignment_new.add_classroom')) }}
     {% else %}
         <form action="{{ url_for('assignments.new') }}" method="post" class="form-paper">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="field-group">
-                <label for="title">Assignment title</label>
+                <label for="title">{{ t('assignment_new.title_label') }}</label>
                 <input id="title" name="title" type="text" maxlength="200" required value="{{ title }}"
                        placeholder="e.g. Essay: climate change" autocomplete="off">
             </div>
             <div class="field-group">
-                <label for="due_date">Due date <span class="muted">(optional)</span></label>
+                <label for="due_date">{{ t('assignment_new.due_label') }} <span class="muted">{{ t('common.optional') }}</span></label>
                 <input id="due_date" name="due_date" type="date" value="{{ due_date }}">
-                <p class="field-hint">Reports use the due date to order assignments and mark work handed in late.</p>
+                <p class="field-hint">{{ t('assignment_new.due_hint') }}</p>
             </div>
 
             <fieldset class="field-group choice-group">
-                <legend>Classrooms</legend>
+                <legend>{{ t('assignment_new.classrooms_legend') }}</legend>
                 <label class="choice choice--all">
-                    <input type="checkbox" data-select-all="classrooms"> Select all
+                    <input type="checkbox" data-select-all="classrooms"> {{ t('assignment_new.select_all') }}
                 </label>
                 {% for c in classrooms %}
                     <label class="choice">
@@ -39,27 +39,27 @@
                         <span class="count-badge">{{ c.student_count }}</span>
                     </label>
                 {% endfor %}
-                <p class="field-hint">You can leave out individual students later (for example, anyone absent).</p>
+                <p class="field-hint">{{ t('assignment_new.leave_out_hint') }}</p>
             </fieldset>
 
             {% if custom_detectors %}
                 <fieldset class="field-group choice-group">
-                    <legend>Your detectors <span class="muted">(optional)</span></legend>
-                    <p class="field-hint">Only the detectors you select here receive each student's confirmed transcript during analysis.</p>
+                    <legend>{{ t('assignment_new.detectors_legend') }} <span class="muted">{{ t('common.optional') }}</span></legend>
+                    <p class="field-hint">{{ t('assignment_new.detectors_hint') }}</p>
                     {% for detector in custom_detectors %}
                         <label class="choice">
                             <input type="checkbox" name="custom_detector_ids" value="{{ detector.id }}"
                                    {% if detector.id in picked_detectors %}checked{% endif %}>
                             <span>{{ detector.name }} — {{ detector.host }}</span>
                         </label>
-                        <p class="field-hint">Text checked for this assignment is sent to {{ detector.host }}. Do not use it for student work unless your school allows it.</p>
+                        <p class="field-hint">{{ t('assignment_new.detector_sent_hint', host=detector.host) }}</p>
                     {% endfor %}
                 </fieldset>
             {% endif %}
 
             <div class="form-actions">
-                <a class="button button--secondary" href="{{ url_for('assignments.index') }}">Cancel</a>
-                <button class="button" type="submit">Create assignment</button>
+                <a class="button button--secondary" href="{{ url_for('assignments.index') }}">{{ t('common.cancel') }}</a>
+                <button class="button" type="submit">{{ t('assignment_new.create') }}</button>
             </div>
         </form>
     {% endif %}

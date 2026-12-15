@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang }}" dir="{{ 'rtl' if is_rtl else 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,17 +17,17 @@
         <header class="site-header">
             <div class="site-header-inner">
                 <a class="brand" href="{{ url_for('dashboard') }}"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt=""><span class="brand__name">ClassCheck</span></a>
-                <nav class="site-nav" aria-label="Primary navigation">
+                <nav class="site-nav" aria-label="{{ t('nav.primary_aria') }}">
                     {% if session.get("user_id") %}
-                        <a href="{{ url_for('dashboard') }}">Classrooms</a>
-                        <a href="{{ url_for('assignments.index') }}">Assignments</a>
-                        <a href="{{ url_for('reports.index') }}">Reports</a>
-                        <a href="{{ url_for('analyze') }}">Quick check</a>
-                        <a href="{{ url_for('detector_settings.index') }}">Your detectors</a>
-                        <a href="{{ url_for('profile') }}">Account</a>
+                        <a href="{{ url_for('dashboard') }}">{{ t('nav.classrooms') }}</a>
+                        <a href="{{ url_for('assignments.index') }}">{{ t('nav.assignments') }}</a>
+                        <a href="{{ url_for('reports.index') }}">{{ t('nav.reports') }}</a>
+                        <a href="{{ url_for('analyze') }}">{{ t('nav.quick_check') }}</a>
+                        <a href="{{ url_for('detector_settings.index') }}">{{ t('nav.detectors') }}</a>
+                        <a href="{{ url_for('profile') }}">{{ t('nav.account') }}</a>
                     {% else %}
-                        <a href="{{ url_for('login') }}">Log in</a>
-                        <a href="{{ url_for('register') }}">Register</a>
+                        <a href="{{ url_for('login') }}">{{ t('nav.login') }}</a>
+                        <a href="{{ url_for('register') }}">{{ t('nav.register') }}</a>
                     {% endif %}
                 </nav>
             </div>
@@ -44,7 +44,7 @@
 
         <footer class="site-footer">
             <div class="site-footer-inner">
-                AI detectors make mistakes, especially on short text and on writing by non-native English speakers.
+                {{ t('footer.caution') }}
             </div>
         </footer>
     </div>

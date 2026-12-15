@@ -20,8 +20,14 @@
     } else {
       n = text.split("\n").filter(function (line) { return line.trim() !== ""; }).length;
     }
-    var unit = el.dataset.countUnit || "item";
-    out.textContent = n + " " + unit + (n === 1 ? "" : "s");
+    var lang = (document.documentElement.lang || "en").split("-")[0];
+    var units = {
+      en: { word: ["word", "words"], student: ["student", "students"], item: ["item", "items"] },
+      fr: { word: ["mot", "mots"], student: ["élève", "élèves"], item: ["élément", "éléments"] },
+      ar: { word: ["كلمة", "كلمات"], student: ["طالب", "طلاب"], item: ["عنصر", "عناصر"] }
+    };
+    var pair = (units[lang] || units.en)[el.dataset.countUnit] || (units[lang] || units.en).item;
+    out.textContent = n + " " + (n === 1 ? pair[0] : pair[1]);
     var min = parseInt(el.dataset.countMin || "0", 10);
     out.classList.toggle("count-low", min > 0 && n > 0 && n < min);
   }

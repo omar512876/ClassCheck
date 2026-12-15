@@ -118,8 +118,8 @@ class SecurityControlTests(unittest.TestCase):
                 data={
                     "username": "Teacher",
                     "email": "teacher@example.com",
-                    "password": "valid-password",
-                    "confirmation": "valid-password",
+                    "password": "Valid-password1!",
+                    "confirmation": "Valid-password1!",
                     "csrf_token": csrf_token,
                 },
             )
@@ -129,7 +129,7 @@ class SecurityControlTests(unittest.TestCase):
             "signup",
             {
                 "email": "teacher@example.com",
-                "password": "valid-password",
+                "password": "Valid-password1!",
                 "data": {"name": "Teacher"},
             },
             redirect_to=redirect_url,
@@ -152,8 +152,8 @@ class SecurityControlTests(unittest.TestCase):
                 data={
                     "username": "Teacher",
                     "email": "teacher@example.com",
-                    "password": "valid-password",
-                    "confirmation": "valid-password",
+                    "password": "Valid-password1!",
+                    "confirmation": "Valid-password1!",
                     "csrf_token": csrf_token,
                 },
             )

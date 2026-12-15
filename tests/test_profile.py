@@ -102,8 +102,8 @@ class ProfileRouteTests(unittest.TestCase):
                 data={
                     "csrf_token": token,
                     "token_hash": "one-time-token",
-                    "password": "new-strong-password",
-                    "confirmation": "new-strong-password",
+                    "password": "New-strong-password1!",
+                    "confirmation": "New-strong-password1!",
                 },
             )
 
@@ -115,7 +115,7 @@ class ProfileRouteTests(unittest.TestCase):
         )
         update_user.assert_called_once_with(
             "temporary-access-token",
-            {"password": "new-strong-password"},
+            {"password": "New-strong-password1!"},
         )
         login_page = self.client.get(response.location).get_data(as_text=True)
         self.assertIn("Your password has been updated.", login_page)

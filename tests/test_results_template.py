@@ -4,12 +4,17 @@ from pathlib import Path
 
 from flask import Flask, render_template
 
+import i18n
+
 ROOT = Path(__file__).resolve().parents[1]
 app = Flask(
     __name__,
     template_folder=str(ROOT / "templates"),
     static_folder=str(ROOT / "static"),
 )
+app.jinja_env.globals["t"] = lambda key, **values: i18n.translate("en", key, **values)
+app.jinja_env.globals["current_lang"] = "en"
+app.jinja_env.globals["is_rtl"] = False
 for endpoint, rule in (
     ("dashboard", "/"),
     ("login", "/login"),

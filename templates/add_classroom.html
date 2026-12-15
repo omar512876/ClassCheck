@@ -1,27 +1,27 @@
 {% extends "layout.html" %}
 
-{% block title %}Add classroom{% endblock %}
+{% block title %}{{ t('classroom.title') }}{% endblock %}
 
 {% block main %}
-    <a class="back-link" href="{{ url_for('dashboard') }}">Back to classrooms</a>
+    <a class="back-link" href="{{ url_for('dashboard') }}">{{ t('common.back_to_classrooms') }}</a>
     <div class="page-heading">
-        <h1 class="page-title">Add classroom</h1>
-        <p class="lead">Create a classroom space for your students.</p>
+        <h1 class="page-title">{{ t('classroom.title') }}</h1>
+        <p class="lead">{{ t('classroom.lead') }}</p>
     </div>
 
     <form action="{{ url_for('add_classroom') }}" method="post" class="form-paper">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
-            <label for="name">Classroom name</label>
+            <label for="name">{{ t('classroom.name_label') }}</label>
             <input id="name" name="name" type="text" value="{{ request.form.get('name', '') }}" placeholder="e.g. AP English Lit" required>
         </div>
         <div class="field-group">
-            <label for="school_year">School year <span class="field-hint">(optional)</span></label>
+            <label for="school_year">{{ t('classroom.year_label') }} <span class="field-hint">{{ t('common.optional') }}</span></label>
             <input id="school_year" name="school_year" type="text" value="{{ request.form.get('school_year', '') }}" placeholder="e.g. 2026-2027">
         </div>
         <div class="form-actions">
-            <a class="button button--secondary" href="{{ url_for('dashboard') }}">Cancel</a>
-            <button class="button" type="submit">Save classroom</button>
+            <a class="button button--secondary" href="{{ url_for('dashboard') }}">{{ t('common.cancel') }}</a>
+            <button class="button" type="submit">{{ t('classroom.save') }}</button>
         </div>
     </form>
 {% endblock %}

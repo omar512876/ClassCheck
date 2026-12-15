@@ -2,20 +2,20 @@
 {% from "_components.html" import verdict, detector_rows, how_to_read %}
 {% from "_mascot.html" import mascot %}
 
-{% block title %}Result{% endblock %}
+{% block title %}{{ t('results.title') }}{% endblock %}
 
 {% block main_width %}site-main--wide{% endblock %}
 
 {% block main %}
     <div class="page-heading">
-        <h1 class="page-title">Quick check result</h1>
-        <p class="lead">An estimate to help you decide what to look at next. This is not proof of authorship, and nothing was saved.</p>
+        <h1 class="page-title">{{ t('results.heading') }}</h1>
+        <p class="lead">{{ t('results.lead') }}</p>
     </div>
 
     {{ verdict(summary) }}
     {{ detector_rows(results) }}
     {% if custom_results %}
-        {{ detector_rows(custom_results, "Your detectors", "your-detectors-title") }}
+        {{ detector_rows(custom_results, t('detectors.your_detectors'), "your-detectors-title") }}
     {% endif %}
 
     {% set all_results = (results or []) + (custom_results or []) %}
@@ -25,13 +25,13 @@
     {% if is_short_text or has_detector_error %}
         <section class="card mascot-note" aria-labelledby="checky-note-title">
             {{ mascot('caution', 110) }}
-            <p id="checky-note-title">{% if is_short_text %}Checky needs a bit more text to be useful.{% else %}Checky could not read one of the detectors this time, so treat these scores with extra care.{% endif %}</p>
+            <p id="checky-note-title">{% if is_short_text %}{{ t('results.caution_short') }}{% else %}{{ t('results.caution_error') }}{% endif %}</p>
         </section>
     {% endif %}
 
     {{ how_to_read() }}
 
     <div class="page-actions">
-        <a class="button" href="{{ url_for('analyze') }}">Check another text</a>
+        <a class="button" href="{{ url_for('analyze') }}">{{ t('results.check_another') }}</a>
     </div>
 {% endblock %}
