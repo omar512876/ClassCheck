@@ -33,14 +33,107 @@
 
   var assignments = (report.breakdown && report.breakdown.assignments) || [];
   var bandMeta = (report.breakdown && report.breakdown.bands) || {};
-  var SUMMARY_LABELS = {
-    students: "Students", assignments: "Assignments", analyzed: "Scored", missing: "Missing",
-    high: "High signal", mixed: "Mixed", low: "Low", average: "Average score",
-    changed: "Changed from baseline", needs_attention: "Needs attention",
-    score: "Current score", detectors: "Detectors scoring", segments: "Segments",
-    runs: "Stored runs", words: "Words"
+  var LANG = (document.documentElement.lang || "en").split("-")[0];
+  var STRINGS = {
+    en: {
+      summary: { students: "Students", assignments: "Assignments", analyzed: "Scored", missing: "Missing", high: "High signal", mixed: "Mixed", low: "Low", average: "Average score", changed: "Changed from baseline", needs_attention: "Needs attention", score: "Current score", detectors: "Detectors scoring", segments: "Segments", runs: "Stored runs", words: "Words" },
+      bands: { low: "Low", mixed: "Mixed", high: "High signal", missing: "Missing" },
+      loading_report: "Loading report…", load_error: "Could not load this report", check_connection_retry: "Check your connection and try again.", retry: "Try again",
+      print_pdf: "Print / Save PDF", share: "Create share link", sharing: "Creating link…", share_ready: "Share link ready", share_again: "Try share link again", share_failed: "Could not create a share link. Check your connection.", copy: "Copy", copied: "Copied", frozen_link: "Frozen share link",
+      class_overview: "Class overview", scope_assignment: "Assignment report", scope_student: "Student report", scope_submission: "Submission report", report_suffix: " report",
+      disclaimer: "These scores are AI-signal indicators, not proof. Detectors make mistakes, especially on short text and writing by non-native English speakers. Compare each student with their own earlier work and talk with them before deciding anything.",
+      status_all: "{total} students", status_showing: "Showing {shown} of {total} students", status_suffix: "{assignments} assignments · {analyzed} scored",
+      disagree_by: "detectors disagree by {spread} points", changed_own: "changed from own earlier work",
+      not_counted: "Not counted in averages or distributions", submitted_prefix: "Submitted ", words_suffix: " words", excluded_banner: "Excluded",
+      excluded_text: "This student is excluded from the assignment. Their stored analysis is kept for reference only.",
+      disagree_full: "The detectors disagree by {spread} points. Treat this score as inconclusive and read each detector below.",
+      disagree_nospread: "The detectors disagree. Treat this score as inconclusive and read each detector below.",
+      baseline_own_avg: "Own earlier average:", this_work: "this work", changed_chip: "Changed from baseline",
+      no_baseline: "No earlier scored work yet, so there is no own-work baseline to compare.",
+      segments: "Segments", segment_word: "Segment ", no_segments: "No segment scores were stored for this run. Re-analyze the submission to add them.",
+      detectors_side: "Detectors side by side", no_detectors: "No detector rows were stored.", unavailable: "Unavailable", version_prefix: "Version ",
+      run_history: "Run history", current: "current", no_score: "No score",
+      earlier_avg: "Earlier average", latest: "latest", not_enough_baseline: "Not enough earlier scored work yet for a baseline. Compare the assignments below.",
+      trend: "Trend", sparkline_note: "Scale 0 to 100. The dashed lines mark the Mixed (30) and High signal (60) thresholds.",
+      assignments: "Assignments", own_earlier_avg: "own earlier avg", detectors_disagree_short: "detectors disagree", no_assignments_yet: "No assignments yet.",
+      band_distribution: "Band distribution", disagree_many_one: "{count} submission where detectors disagree. Open it to see both scores side by side.", disagree_many_many: "{count} submissions where detectors disagree. Open them to see both scores side by side.",
+      high_submissions: "High signal submissions", none_high: "None in the High signal band.", missing_or_not: "Missing or not analyzed", everyone_scored: "Everyone has a score for this assignment.",
+      needs_attention: "Needs attention", nothing_attention: "Nothing needs attention right now.",
+      due_prefix: "Due ", no_due_date: "No due date", avg_prefix: "avg ", no_scores: "no scores", missing_suffix: " missing", need_attention_suffix: " need attention",
+      desc_class: "{students} students · {assignments} assignments", desc_due: "Due {date}", desc_class_of: "Class: {name}"
+    },
+    fr: {
+      summary: { students: "Élèves", assignments: "Devoirs", analyzed: "Analysés", missing: "Manquants", high: "Signal élevé", mixed: "Mixte", low: "Faible", average: "Score moyen", changed: "Modifié depuis la référence", needs_attention: "À examiner", score: "Score actuel", detectors: "Détecteurs qui notent", segments: "Segments", runs: "Analyses enregistrées", words: "Mots" },
+      bands: { low: "Faible", mixed: "Mixte", high: "Signal élevé", missing: "Manquant" },
+      loading_report: "Chargement du rapport…", load_error: "Impossible de charger ce rapport", check_connection_retry: "Vérifiez votre connexion et réessayez.", retry: "Réessayer",
+      print_pdf: "Imprimer / Enregistrer en PDF", share: "Créer un lien de partage", sharing: "Création du lien…", share_ready: "Lien de partage prêt", share_again: "Réessayer le lien de partage", share_failed: "Impossible de créer un lien de partage. Vérifiez votre connexion.", copy: "Copier", copied: "Copié", frozen_link: "Lien figé",
+      class_overview: "Aperçu de la classe", scope_assignment: "Rapport du devoir", scope_student: "Rapport de l’élève", scope_submission: "Rapport de la copie", report_suffix: " rapport",
+      disclaimer: "Ces scores sont des indicateurs de signal IA, pas une preuve. Les détecteurs se trompent, surtout sur les textes courts et les écrits d’élèves non natifs de l’anglais. Comparez chaque élève avec ses travaux précédents et discutez avec lui avant de décider quoi que ce soit.",
+      status_all: "{total} élèves", status_showing: "Affichage de {shown} élèves sur {total}", status_suffix: "{assignments} devoirs · {analyzed} analysés",
+      disagree_by: "les détecteurs divergent de {spread} points", changed_own: "modifié par rapport à ses travaux précédents",
+      not_counted: "Non compté dans les moyennes ni les distributions", submitted_prefix: "Remis le ", words_suffix: " mots", excluded_banner: "Exclu",
+      excluded_text: "Cet élève est exclu de ce devoir. Son analyse enregistrée n’est conservée qu’à titre de référence.",
+      disagree_full: "Les détecteurs divergent de {spread} points. Considérez ce score comme non concluant et lisez chaque détecteur ci-dessous.",
+      disagree_nospread: "Les détecteurs divergent. Considérez ce score comme non concluant et lisez chaque détecteur ci-dessous.",
+      baseline_own_avg: "Moyenne de ses travaux précédents :", this_work: "ce travail", changed_chip: "Modifié depuis la référence",
+      no_baseline: "Pas encore de travail noté antérieur, donc pas de référence personnelle à comparer.",
+      segments: "Segments", segment_word: "Segment ", no_segments: "Aucun score de segment n’a été enregistré pour cette analyse. Réanalysez la copie pour les ajouter.",
+      detectors_side: "Détecteurs côte à côte", no_detectors: "Aucune ligne de détecteur n’a été enregistrée.", unavailable: "Indisponible", version_prefix: "Version ",
+      run_history: "Historique des analyses", current: "actuelle", no_score: "Aucun score",
+      earlier_avg: "Moyenne précédente", latest: "dernier devoir", not_enough_baseline: "Pas assez de travaux notés antérieurs pour une référence. Comparez les devoirs ci-dessous.",
+      trend: "Évolution", sparkline_note: "Échelle de 0 à 100. Les lignes pointillées marquent les seuils Mixte (30) et Signal élevé (60).",
+      assignments: "Devoirs", own_earlier_avg: "moyenne précédente", detectors_disagree_short: "les détecteurs divergent", no_assignments_yet: "Aucun devoir pour le moment.",
+      band_distribution: "Répartition par bande", disagree_many_one: "{count} copie où les détecteurs divergent. Ouvrez-la pour voir les deux scores côte à côte.", disagree_many_many: "{count} copies où les détecteurs divergent. Ouvrez-les pour voir les deux scores côte à côte.",
+      high_submissions: "Copies à signal élevé", none_high: "Aucune dans la bande Signal élevé.", missing_or_not: "Manquant ou non analysé", everyone_scored: "Tout le monde a un score pour ce devoir.",
+      needs_attention: "À examiner", nothing_attention: "Rien à examiner pour le moment.",
+      due_prefix: "Pour le ", no_due_date: "Pas de date limite", avg_prefix: "moy. ", no_scores: "aucun score", missing_suffix: " manquants", need_attention_suffix: " à examiner",
+      desc_class: "{students} élèves · {assignments} devoirs", desc_due: "Pour le {date}", desc_class_of: "Classe : {name}"
+    },
+    ar: {
+      summary: { students: "الطلاب", assignments: "الواجبات", analyzed: "حُلّلت", missing: "المفقودون", high: "إشارة عالية", mixed: "مختلط", low: "منخفض", average: "متوسط الدرجة", changed: "تغيّر عن الأساس", needs_attention: "يحتاج انتباهًا", score: "الدرجة الحالية", detectors: "أدوات مسجلة", segments: "المقاطع", runs: "تحليلات محفوظة", words: "الكلمات" },
+      bands: { low: "منخفض", mixed: "مختلط", high: "إشارة عالية", missing: "مفقود" },
+      loading_report: "جارٍ تحميل التقرير…", load_error: "تعذّر تحميل هذا التقرير", check_connection_retry: "تحقق من اتصالك وحاول مرة أخرى.", retry: "حاول مرة أخرى",
+      print_pdf: "طباعة / حفظ PDF", share: "إنشاء رابط مشاركة", sharing: "جارٍ إنشاء الرابط…", share_ready: "رابط المشاركة جاهز", share_again: "حاول رابط المشاركة مجددًا", share_failed: "تعذّر إنشاء رابط مشاركة. تحقق من اتصالك.", copy: "نسخ", copied: "نُسخ", frozen_link: "رابط مجمد",
+      class_overview: "نظرة عامة على الفصل", scope_assignment: "تقرير الواجب", scope_student: "تقرير الطالب", scope_submission: "تقرير النص", report_suffix: " تقرير",
+      disclaimer: "هذه الدرجات مؤشرات على إشارة الذكاء الاصطناعي، وليست دليلًا. تخطئ الأدوات، خاصة مع النصوص القصيرة وكتابات غير الناطقين بالإنجليزية. قارن كل طالب بعمله السابق وتحدث معه قبل اتخاذ أي قرار.",
+      status_all: "{total} طالب", status_showing: "عرض {shown} من {total} طالب", status_suffix: "{assignments} واجب · {analyzed} حُلّل",
+      disagree_by: "الأدوات غير متفقة بمقدار {spread} نقطة", changed_own: "تغيّر عن عمله السابق",
+      not_counted: "غير محسوب في المتوسطات أو التوزيع", submitted_prefix: "سُلّم في ", words_suffix: " كلمة", excluded_banner: "مستبعد",
+      excluded_text: "هذا الطالب مستبعد من هذا الواجب. يُحتفظ بتحليله المخزن للمرجع فقط.",
+      disagree_full: "الأدوات غير متفقة بمقدار {spread} نقطة. تعامل مع هذه الدرجة كغير حاسمة واقرأ كل أداة أدناه.",
+      disagree_nospread: "الأدوات غير متفقة. تعامل مع هذه الدرجة كغير حاسمة واقرأ كل أداة أدناه.",
+      baseline_own_avg: "متوسط عمله السابق:", this_work: "هذا العمل", changed_chip: "تغيّر عن الأساس",
+      no_baseline: "لا عمل سابق مُقيّم بعد، فلا أساس شخصي للمقارنة.",
+      segments: "المقاطع", segment_word: "مقطع ", no_segments: "لم تُحفظ درجات مقاطع لهذا التحليل. أعد تحليل النص لإضافتها.",
+      detectors_side: "الأدوات جنبًا إلى جنب", no_detectors: "لم تُحفظ صفوف أدوات.", unavailable: "غير متاح", version_prefix: "الإصدار ",
+      run_history: "سجل التحليلات", current: "الحالية", no_score: "لا درجة",
+      earlier_avg: "المتوسط السابق", latest: "أحدث عمل", not_enough_baseline: "لا عمل سابق مُقيّم كافٍ لأساس بعد. قارن الواجبات أدناه.",
+      trend: "الاتجاه", sparkline_note: "المقياس من 0 إلى 100. الخطوط المتقطعة تحدد عتبتي المختلط (30) والإشارة العالية (60).",
+      assignments: "الواجبات", own_earlier_avg: "المتوسط السابق", detectors_disagree_short: "الأدوات غير متفقة", no_assignments_yet: "لا واجبات بعد.",
+      band_distribution: "توزيع النطاقات", disagree_many_one: "نص واحد تختلف فيه الأدوات. افتحه لرؤية الدرجتين جنبًا إلى جنب.", disagree_many_many: "{count} نصوص تختلف فيها الأدوات. افتحها لرؤية الدرجتين جنبًا إلى جنب.",
+      high_submissions: "نصوص ذات إشارة عالية", none_high: "لا شيء في نطاق الإشارة العالية.", missing_or_not: "مفقود أو لم يُحلَّل", everyone_scored: "لدى الجميع درجة في هذا الواجب.",
+      needs_attention: "يحتاج انتباهًا", nothing_attention: "لا شيء يحتاج انتباهًا الآن.",
+      due_prefix: "التسليم في ", no_due_date: "لا تاريخ تسليم", avg_prefix: "المعدل ", no_scores: "لا درجات", missing_suffix: " مفقود", need_attention_suffix: " يحتاج انتباهًا",
+      desc_class: "{students} طالب · {assignments} واجب", desc_due: "التسليم في {date}", desc_class_of: "الفصل: {name}"
+    }
   };
-  var BAND_TITLES = { low: "Low", mixed: "Mixed", high: "High signal", missing: "Missing" };
+  function tr(key, vars) {
+    var table = STRINGS[LANG] || STRINGS.en;
+    var text = table[key] !== undefined ? table[key] : (STRINGS.en[key] !== undefined ? STRINGS.en[key] : key);
+    if (vars) {
+      Object.keys(vars).forEach(function (name) {
+        text = text.split("{" + name + "}").join(vars[name]);
+      });
+    }
+    return text;
+  }
+  function scopeLabel(scope) {
+    if (scope === "class") return tr("class_overview");
+    var scoped = (STRINGS[LANG] || STRINGS.en)["scope_" + scope];
+    return scoped || (scope + tr("report_suffix"));
+  }
+  var SUMMARY_LABELS = (STRINGS[LANG] || STRINGS.en).summary;
+  var BAND_TITLES = (STRINGS[LANG] || STRINGS.en).bands;
   var FILTERS = {
     all: function () { return true; },
     attention: function (student) {
@@ -171,9 +264,9 @@
     return (
       '<div class="panel-actions">' +
       '<a class="button button--small button--secondary" href="/reports/print/' + scope + "/" + id +
-      '" target="_blank" rel="noopener">Print / Save PDF</a>' +
+      '" target="_blank" rel="noopener">' + tr("print_pdf") + '</a>' +
       '<button type="button" class="button button--small button--secondary" data-share="' +
-      scope + "-" + id + '">Create share link</button></div>' +
+      scope + "-" + id + '">' + tr("share") + '</button></div>' +
       '<div class="share-slot" data-share-slot="' + scope + "-" + id + '"></div>'
     );
   }
@@ -354,11 +447,10 @@
         ? report.meta.window.total : report.items.length;
       var text = state.filter === "all"
         ? (total > report.items.length
-          ? "Showing " + report.items.length + " of " + total + " students"
-          : total + " students")
-        : "Showing " + state.rows.length + " of " + total + " students";
-      text += " \u00b7 " + report.summary.assignments + " assignments \u00b7 " +
-        report.summary.analyzed + " scored";
+          ? tr("status_showing", { shown: report.items.length, total: total })
+          : tr("status_all", { total: total }))
+        : tr("status_showing", { shown: state.rows.length, total: total });
+      text += " \u00b7 " + tr("status_suffix", { assignments: report.summary.assignments, analyzed: report.summary.analyzed });
       statusEl.textContent = text;
     }
   }
@@ -457,9 +549,9 @@
     if (cell.dataset.score !== "") {
       parts.push(round(cell.dataset.score) + "/100 \u00b7 " + cell.dataset.bandLabel);
       if (cell.dataset.spread !== "" && Number(cell.dataset.spread) > 30) {
-        parts.push("detectors disagree by " + cell.dataset.spread + " points");
+        parts.push(tr("disagree_by", { spread: cell.dataset.spread }));
       }
-      if (cell.dataset.changed === "1") parts.push("changed from own earlier work");
+      if (cell.dataset.changed === "1") parts.push(tr("changed_own"));
       if (cell.dataset.date) parts.push(cell.dataset.date);
     } else {
       parts.push(cell.dataset.statusLabel || "Missing");
@@ -533,9 +625,9 @@
     hideTooltip();
     drawer.classList.add("is-open");
     drawer.setAttribute("aria-hidden", "false");
-    drawerTitle.textContent = "Loading report\u2026";
+    drawerTitle.textContent = tr("loading_report");
     drawerContext.textContent = "";
-    drawerScope.textContent = scope === "class" ? "Class overview" : scope + " report";
+    drawerScope.textContent = scopeLabel(scope);
     drawerBody.innerHTML = skeletonHtml();
     drawerBody.setAttribute("aria-busy", "true");
     drawer.scrollTop = 0;
@@ -546,10 +638,10 @@
       renderDrawer(payload);
     }).catch(function () {
       if (state.open !== key) return;
-      drawerTitle.textContent = "Could not load this report";
+      drawerTitle.textContent = tr("load_error");
       drawerBody.innerHTML =
-        '<div class="drawer-error"><p class="panel-note">Check your connection and try again.</p>' +
-        '<button type="button" class="button button--small" data-retry="' + esc(key) + '">Try again</button></div>';
+        '<div class="drawer-error"><p class="panel-note">' + tr("check_connection_retry") + '</p>' +
+        '<button type="button" class="button button--small" data-retry="' + esc(key) + '">' + tr("retry") + '</button></div>';
       drawerBody.setAttribute("aria-busy", "false");
     });
   }
@@ -588,21 +680,21 @@
     var scope = payload.header.scope;
     var context = payload.header.context || {};
     if (scope === "class") {
-      return context.student_count + " students \u00b7 " + context.assignment_count + " assignments" +
+      return tr("desc_class", { students: context.student_count, assignments: context.assignment_count }) +
         (context.school_year ? " \u00b7 " + context.school_year : "");
     }
     if (scope === "assignment") {
       var rooms = (context.classrooms || []).map(function (room) { return room.name; }).join(", ");
-      return (context.due_date ? "Due " + context.due_date + " \u00b7 " : "") + rooms;
+      return (context.due_date ? tr("desc_due", { date: context.due_date }) + " \u00b7 " : "") + rooms;
     }
-    if (scope === "student") return "Class: " + (context.classroom_name || "");
+    if (scope === "student") return tr("desc_class_of", { name: context.classroom_name || "" });
     return context.student_name + " \u00b7 " + (context.classroom_name || "") +
-      (context.due_date ? " \u00b7 due " + context.due_date : "");
+      (context.due_date ? " \u00b7 " + tr("desc_due", { date: context.due_date }) : "");
   }
 
   function renderDrawer(payload) {
     var scope = payload.header.scope;
-    drawerScope.textContent = scope === "class" ? "Class overview" : scope + " report";
+    drawerScope.textContent = scopeLabel(scope);
     drawerTitle.textContent = payload.header.title;
     drawerContext.textContent = descriptionFor(payload);
     drawerBody.setAttribute("aria-busy", "false");
@@ -619,39 +711,37 @@
     var status = breakdown.submission || {};
     var html = '<div class="panel">';
     var isExcluded = Boolean(overall.excluded || status.status === "excluded");
-    var sub = isExcluded ? "Not counted in averages or distributions"
-      : (status.date ? "Submitted " + status.date : (overall.words ? overall.words + " words" : ""));
-    html += bandBanner(overall.score, overall.band, isExcluded ? "Excluded" : overall.band_label, sub);
+    var sub = isExcluded ? tr("not_counted")
+      : (status.date ? tr("submitted_prefix") + status.date : (overall.words ? overall.words + tr("words_suffix") : ""));
+    html += bandBanner(overall.score, overall.band, isExcluded ? tr("excluded_banner") : overall.band_label, sub);
     html += summaryHtml(payload.summary);
     if (isExcluded) {
-      html += '<p class="panel-note">This student is excluded from the assignment. Their stored analysis is kept for reference only.</p>';
+      html += '<p class="panel-note">' + tr("excluded_text") + '</p>';
     }
     if (overall.disagree) {
-      html += '<p class="panel-note panel-note--alert">The detectors disagree' +
-        (overall.spread !== null && overall.spread !== undefined ? " by " + esc(overall.spread) + " points" : "") +
-        ". Treat this score as inconclusive and read each detector below.</p>";
+      html += '<p class="panel-note panel-note--alert">' + (overall.spread !== null && overall.spread !== undefined ? tr("disagree_full", { spread: esc(overall.spread) }) : tr("disagree_nospread")) + "</p>";
     }
     if (isExcluded) {
       // No baseline comparison for excluded work.
     } else if (baseline.earlier_average !== null && baseline.earlier_average !== undefined) {
-      html += '<p class="baseline-line">Own earlier average: <strong>' + round(baseline.earlier_average) +
-        "/100</strong> \u2192 this work <strong>" +
+      html += '<p class="baseline-line">' + tr("baseline_own_avg") + ' <strong>' + round(baseline.earlier_average) +
+        "/100</strong> \u2192 " + tr("this_work") + " <strong>" +
         (overall.score !== null && overall.score !== undefined ? round(overall.score) + "/100" : "\u2013") +
         "</strong>" +
         (baseline.delta !== null && baseline.delta !== undefined
           ? " (" + (baseline.delta > 0 ? "+" : "") + esc(baseline.delta) + ")" : "") +
-        (baseline.changed ? ' <span class="band-chip band--high">Changed from baseline</span>' : "") +
+        (baseline.changed ? ' <span class="band-chip band--high">' + tr("changed_chip") + '</span>' : "") +
         "</p>";
     } else {
-      html += '<p class="panel-note">No earlier scored work yet, so there is no own-work baseline to compare.</p>';
+      html += '<p class="panel-note">' + tr("no_baseline") + '</p>';
     }
 
-    html += '<div class="panel-section"><h3>Segments</h3>';
+    html += '<div class="panel-section"><h3>' + tr("segments") + '</h3>';
     if (breakdown.segments.length) {
       html += breakdown.segments.map(function (segment) {
         return (
           '<div class="seg-card band--' + esc(segment.band) + '">' +
-          '<div class="seg-head"><span>Segment ' + esc(segment.segment_no) + "</span>" +
+          '<div class="seg-head"><span>' + tr("segment_word") + esc(segment.segment_no) + "</span>" +
           (segment.score !== null && segment.score !== undefined
             ? "<span>" + round(segment.score) + "/100</span>" : "") +
           '<span class="band-chip">' + esc(segment.band_label) + "</span></div>" +
@@ -659,19 +749,19 @@
         );
       }).join("");
     } else {
-      html += '<p class="panel-empty">No segment scores were stored for this run. Re-analyze the submission to add them.</p>';
+      html += '<p class="panel-empty">' + tr("no_segments") + '</p>';
     }
     html += "</div>";
 
-    html += '<div class="panel-section"><h3>Detectors side by side</h3><div class="detector-grid">';
+    html += '<div class="panel-section"><h3>' + tr("detectors_side") + '</h3><div class="detector-grid">';
     if (breakdown.detectors.length) {
       html += breakdown.detectors.map(function (detector) {
         var scoreText = detector.error || detector.score === null || detector.score === undefined
-          ? "Unavailable" + (detector.error ? ": " + detector.error : "")
+          ? tr("unavailable") + (detector.error ? ": " + detector.error : "")
           : round(detector.score) + "/100 \u00b7 " + detector.band_label;
         return (
           '<article class="detector-card"><h4>' + esc(detector.name) + "</h4>" +
-          (detector.version ? '<p class="detector-meta">Version ' + esc(detector.version) + "</p>" : "") +
+          (detector.version ? '<p class="detector-meta">' + tr("version_prefix") + esc(detector.version) + "</p>" : "") +
           (detector.description ? '<p class="detector-meta">' + esc(detector.description) + "</p>" : "") +
           '<p class="detector-score">' + esc(scoreText) + "</p>" +
           (detector.source ? '<p class="detector-meta">' + esc(detector.source) + "</p>" : "") +
@@ -679,24 +769,24 @@
         );
       }).join("");
     } else {
-      html += '<p class="panel-empty">No detector rows were stored.</p>';
+      html += '<p class="panel-empty">' + tr("no_detectors") + '</p>';
     }
     html += "</div></div>";
 
     if (breakdown.history.length) {
-      html += '<div class="panel-section"><h3>Run history</h3><ul class="run-list">' +
+      html += '<div class="panel-section"><h3>' + tr("run_history") + '</h3><ul class="run-list">' +
         breakdown.history.map(function (run) {
           return (
             '<li class="run-row"><span><strong>v' + esc(run.version) + "</strong>" +
-            (run.is_latest ? " \u00b7 current" : "") + "</span>" +
+            (run.is_latest ? " \u00b7 " + tr("current") : "") + "</span>" +
             "<span>" + (run.score !== null && run.score !== undefined
-              ? round(run.score) + "/100 \u00b7 " + esc(run.band_label) : "No score") + "</span>" +
+              ? round(run.score) + "/100 \u00b7 " + esc(run.band_label) : tr("no_score")) + "</span>" +
             '<span class="muted">' + esc(formatWhen(run.created_at)) + "</span></li>"
           );
         }).join("") + "</ul></div>";
     }
     html += actionsHtml("submission", idFromPayload(payload));
-    html += '<p class="panel-note">' + esc(payload.meta.disclaimer) + "</p></div>";
+    html += '<p class="panel-note">' + esc(tr("disclaimer")) + "</p></div>";
     return html;
   }
 
@@ -707,27 +797,27 @@
     html += summaryHtml(payload.summary);
     if (change.earlier_average !== null && change.earlier_average !== undefined &&
         change.latest_score !== null && change.latest_score !== undefined) {
-      html += '<p class="baseline-line">Earlier average <strong>' + round(change.earlier_average) +
-        "/100</strong> \u2192 latest (" + esc(change.latest_title) + ") <strong>" + round(change.latest_score) +
+      html += '<p class="baseline-line">' + tr("earlier_avg") + ' <strong>' + round(change.earlier_average) +
+        "/100</strong> \u2192 " + tr("latest") + " (" + esc(change.latest_title) + ") <strong>" + round(change.latest_score) +
         "/100</strong>" +
         (change.delta !== null && change.delta !== undefined
           ? " (" + (change.delta > 0 ? "+" : "") + esc(change.delta) + ")" : "") +
-        (change.changed ? ' <span class="band-chip band--high">Changed from baseline</span>' : "") +
+        (change.changed ? ' <span class="band-chip band--high">' + tr("changed_chip") + '</span>' : "") +
         "</p>";
     } else {
-      html += '<p class="panel-note">Not enough earlier scored work yet for a baseline. Compare the assignments below.</p>';
+      html += '<p class="panel-note">' + tr("not_enough_baseline") + '</p>';
     }
-    html += '<div class="panel-section"><h3>Trend</h3>' + sparkline(breakdown.trend) +
-      '<p class="panel-note">Scale 0 to 100. The dashed lines mark the Mixed (30) and High signal (60) thresholds.</p></div>';
-    html += '<div class="panel-section"><h3>Assignments</h3>';
+    html += '<div class="panel-section"><h3>' + tr("trend") + '</h3>' + sparkline(breakdown.trend) +
+      '<p class="panel-note">' + tr("sparkline_note") + '</p></div>';
+    html += '<div class="panel-section"><h3>' + tr("assignments") + '</h3>';
     if (payload.items.length) {
       html += '<ul class="panel-list">' + payload.items.map(function (cell) {
         var meta = cell.status_label + (cell.date ? " \u00b7 " + cell.date : "");
         if (cell.baseline !== null && cell.baseline !== undefined && cell.delta !== null && cell.delta !== undefined) {
-          meta += " \u00b7 own earlier avg " + round(cell.baseline) + " (" +
+          meta += " \u00b7 " + tr("own_earlier_avg") + " " + round(cell.baseline) + " (" +
             (cell.delta > 0 ? "+" : "") + cell.delta + ")";
         }
-        if (cell.disagree) meta += " \u00b7 detectors disagree";
+        if (cell.disagree) meta += " \u00b7 " + tr("detectors_disagree_short");
         var scoreLabel = cell.score !== null && cell.score !== undefined
           ? round(cell.score) + "/100 \u00b7 " + cell.band_label : cell.status_label;
         var open = cell.submission_id ? ' data-open="submission-' + esc(cell.submission_id) + '"' : ' aria-disabled="true"';
@@ -738,11 +828,11 @@
         );
       }).join("") + "</ul>";
     } else {
-      html += '<p class="panel-empty">No assignments yet.</p>';
+      html += '<p class="panel-empty">' + tr("no_assignments_yet") + '</p>';
     }
     html += "</div>";
     html += actionsHtml("student", idFromPayload(payload));
-    html += '<p class="panel-note">' + esc(payload.meta.disclaimer) + "</p></div>";
+    html += '<p class="panel-note">' + esc(tr("disclaimer")) + "</p></div>";
     return html;
   }
 
@@ -750,15 +840,12 @@
     var breakdown = payload.breakdown;
     var html = '<div class="panel">';
     html += summaryHtml(payload.summary);
-    html += '<div class="panel-section"><h3>Band distribution</h3>' +
+    html += '<div class="panel-section"><h3>' + tr("band_distribution") + '</h3>' +
       distributionHtml(breakdown.distribution) + "</div>";
     if (breakdown.disagreeing && breakdown.disagreeing.length) {
-      html += '<p class="panel-note panel-note--alert">' + breakdown.disagreeing.length +
-        " submission" + (breakdown.disagreeing.length === 1 ? "" : "s") +
-        " where detectors disagree. Open " + (breakdown.disagreeing.length === 1 ? "it" : "them") +
-        " to see both scores side by side.</p>";
+      html += '<p class="panel-note panel-note--alert">' + (breakdown.disagreeing.length === 1 ? tr("disagree_many_one", { count: breakdown.disagreeing.length }) : tr("disagree_many_many", { count: breakdown.disagreeing.length })) + "</p>";
     }
-    html += '<div class="panel-section"><h3>High signal submissions</h3>';
+    html += '<div class="panel-section"><h3>' + tr("high_submissions") + '</h3>';
     if (breakdown.outliers.length) {
       html += '<ul class="panel-list">' + breakdown.outliers.map(function (item) {
         return (
@@ -769,10 +856,10 @@
         );
       }).join("") + "</ul>";
     } else {
-      html += '<p class="panel-empty">None in the High signal band.</p>';
+      html += '<p class="panel-empty">' + tr("none_high") + '</p>';
     }
     html += "</div>";
-    html += '<div class="panel-section"><h3>Missing or not analyzed</h3>';
+    html += '<div class="panel-section"><h3>' + tr("missing_or_not") + '</h3>';
     if (breakdown.missing.length) {
       html += '<ul class="panel-list">' + breakdown.missing.map(function (item) {
         var open = item.submission_id ? ' data-open="submission-' + esc(item.submission_id) + '"' : ' aria-disabled="true"';
@@ -783,11 +870,11 @@
         );
       }).join("") + "</ul>";
     } else {
-      html += '<p class="panel-empty">Everyone has a score for this assignment.</p>';
+      html += '<p class="panel-empty">' + tr("everyone_scored") + '</p>';
     }
     html += "</div>";
     html += actionsHtml("assignment", idFromPayload(payload));
-    html += '<p class="panel-note">' + esc(payload.meta.disclaimer) + "</p></div>";
+    html += '<p class="panel-note">' + esc(tr("disclaimer")) + "</p></div>";
     return html;
   }
 
@@ -795,9 +882,9 @@
     var breakdown = payload.breakdown;
     var html = '<div class="panel">';
     html += summaryHtml(payload.summary);
-    html += '<div class="panel-section"><h3>Band distribution</h3>' +
+    html += '<div class="panel-section"><h3>' + tr("band_distribution") + '</h3>' +
       distributionHtml(breakdown.distribution) + "</div>";
-    html += '<div class="panel-section"><h3>Needs attention</h3>';
+    html += '<div class="panel-section"><h3>' + tr("needs_attention") + '</h3>';
     if (breakdown.needs_attention.length) {
       html += '<ul class="panel-list">' + breakdown.needs_attention.map(function (item) {
         var meta = item.assignment_title + " \u00b7 " +
@@ -811,19 +898,19 @@
           "<span><strong>" + esc(item.student_name) + "</strong><small>" + esc(meta) +
           "</small></span>" +
           '<span class="item-score band--' + esc(item.band) + '">' +
-          esc(BAND_TITLES[item.band] || "Needs attention") + "</span></button></li>"
+          esc(BAND_TITLES[item.band] || tr("needs_attention")) + "</span></button></li>"
         );
       }).join("") + "</ul>";
     } else {
-      html += '<p class="panel-empty">Nothing needs attention right now.</p>';
+      html += '<p class="panel-empty">' + tr("nothing_attention") + '</p>';
     }
     html += "</div>";
-    html += '<div class="panel-section"><h3>Assignments</h3><ul class="panel-list">' +
+    html += '<div class="panel-section"><h3>' + tr("assignments") + '</h3><ul class="panel-list">' +
       breakdown.assignments.map(function (assignment) {
-        var meta = (assignment.due_date ? "Due " + assignment.due_date : "No due date") + " \u00b7 " +
+        var meta = (assignment.due_date ? tr("due_prefix") + assignment.due_date : tr("no_due_date")) + " \u00b7 " +
           (assignment.average !== null && assignment.average !== undefined
-            ? "avg " + round(assignment.average) + "/100" : "no scores") + " \u00b7 " +
-          assignment.missing + " missing \u00b7 " + assignment.needs_attention + " need attention";
+            ? tr("avg_prefix") + round(assignment.average) + "/100" : tr("no_scores")) + " \u00b7 " +
+          assignment.missing + tr("missing_suffix") + assignment.needs_attention + tr("need_attention_suffix");
         return (
           '<li><button type="button" class="panel-item" data-open="assignment-' + esc(assignment.id) + '">' +
           "<span><strong>" + esc(assignment.title) + "</strong><small>" + esc(meta) + "</small></span>" +
@@ -832,7 +919,7 @@
         );
       }).join("") + "</ul></div>";
     html += actionsHtml("class", idFromPayload(payload));
-    html += '<p class="panel-note">' + esc(payload.meta.disclaimer) + "</p></div>";
+    html += '<p class="panel-note">' + esc(tr("disclaimer")) + "</p></div>";
     return html;
   }
 
@@ -846,7 +933,7 @@
     var id = spec.slice(split + 1);
     var slot = drawerBody.querySelector('[data-share-slot="' + spec + '"]');
     button.disabled = true;
-    button.textContent = "Creating link\u2026";
+    button.textContent = tr("sharing");
     fetch("/api/reports/" + scope + "/" + id + "/snapshot", {
       method: "POST",
       credentials: "same-origin",
@@ -856,18 +943,18 @@
       return response.json();
     }).then(function (data) {
       button.disabled = false;
-      button.textContent = "Share link ready";
+      button.textContent = tr("share_ready");
       if (slot) {
         var url = new URL(data.url, window.location.origin).href;
         slot.innerHTML =
           '<div class="share-result"><input type="text" readonly value="' + esc(url) +
-          '" aria-label="Frozen share link"><button type="button" class="button button--small button--secondary" data-copy>Copy</button></div>';
+          '" aria-label="' + tr("frozen_link") + '"><button type="button" class="button button--small button--secondary" data-copy>' + tr("copy") + '</button></div>';
         slot.querySelector("input").select();
       }
     }).catch(function () {
       button.disabled = false;
-      button.textContent = "Try share link again";
-      if (slot) slot.innerHTML = '<p class="panel-note">Could not create a share link. Check your connection.</p>';
+      button.textContent = tr("share_again");
+      if (slot) slot.innerHTML = '<p class="panel-note">' + tr("share_failed") + '</p>';
     });
   }
 
@@ -875,7 +962,7 @@
     var input = button.parentNode.querySelector("input");
     if (!input) return;
     input.select();
-    function done() { button.textContent = "Copied"; }
+    function done() { button.textContent = tr("copied"); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(input.value).then(done, function () {
         try { document.execCommand("copy"); done(); } catch (error) { /* select only */ }

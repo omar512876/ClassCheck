@@ -715,8 +715,8 @@ class ReportTests(Base):
         with (patch.object(assignments, "get_owned_assignment_or_404", return_value={"id": 5, "title": "Essay"}),
               patch.object(assignments, "roster", return_value=self.roster())):
             html = self.client.get("/assignments/5/report").get_data(as_text=True)
-        self.assertIn("2</strong> of 3 students analyzed", html)
-        self.assertIn("1</strong> worth a closer look", html)
+        self.assertIn("2 of 3 students analyzed", html)
+        self.assertIn("1 worth a closer look", html)
         self.assertIn("Worth a closer look", html)
         self.assertIn("Ana", html)
         self.assertIn("1 student still not analyzed", html)  # Cy; Di is excluded, not counted

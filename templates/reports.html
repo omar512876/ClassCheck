@@ -1,18 +1,18 @@
 {% extends "layout.html" %}
 
-{% block title %}Reports · {{ classroom.name }}{% endblock %}
+{% block title %}{{ t('reports_index.title') }} · {{ classroom.name }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
 
 {% block main %}
     <div class="page-heading page-heading--row report-heading">
         <div>
-            <a class="back-link" href="{{ url_for('reports.index') }}">All reports</a>
+            <a class="back-link" href="{{ url_for('reports.index') }}">{{ t('reports.back_all') }}</a>
             <h1 class="page-title">{{ classroom.name }}</h1>
-            <p class="lead">Students are rows, assignments are columns. Every cell is one submission.</p>
+            <p class="lead">{{ t('reports.lead') }}</p>
         </div>
         <div class="heading-actions report-actions">
             {% if classes|length > 1 %}
-                <label class="report-class-picker">Class
+                <label class="report-class-picker">{{ t('reports.class_label') }}
                     <select id="report-class-picker">
                         {% for c in classes %}
                             <option value="{{ c.id }}" data-url="{{ url_for('reports.class_page', classroom_id=c.id) }}" {% if c.id == classroom.id %}selected{% endif %}>{{ c.name }}</option>
@@ -20,64 +20,63 @@
                     </select>
                 </label>
             {% endif %}
-            <a class="button button--secondary button--small" href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">Download reports (ZIP)</a>
-            <a class="button button--secondary button--small" href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">Print / Save PDF</a>
+            <a class="button button--secondary button--small" href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">{{ t('reports.download_zip') }}</a>
+            <a class="button button--secondary button--small" href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">{{ t('reports.print_pdf') }}</a>
         </div>
     </div>
 
     <p class="report-note" role="note">
-        <strong>Indicators, not proof.</strong>
-        AI signal scores can be wrong, especially on short text and writing by non-native English speakers.
-        Compare each student with their own earlier work and talk with them before deciding anything.
+        <strong>{{ t('reports.note_strong') }}</strong>
+        {{ t('reports.note_text_full') }}
     </p>
 
-    <div class="report-legend" aria-label="Score bands">
-        <span class="legend-item"><span class="legend-swatch band--low" aria-hidden="true">○</span> Low <span class="muted">under 30</span></span>
-        <span class="legend-item"><span class="legend-swatch band--mixed" aria-hidden="true">◐</span> Mixed <span class="muted">30 to 60</span></span>
-        <span class="legend-item"><span class="legend-swatch band--high" aria-hidden="true">▲</span> High signal <span class="muted">over 60</span></span>
-        <span class="legend-item"><span class="legend-swatch band--missing" aria-hidden="true">–</span> Missing</span>
-        <span class="legend-item legend-item--flag"><span aria-hidden="true">↔</span> Detectors disagree</span>
-        <span class="legend-item legend-item--flag"><span aria-hidden="true">↑</span> Changed from own earlier work</span>
+    <div class="report-legend" aria-label="{{ t('reports.legend_aria') }}">
+        <span class="legend-item"><span class="legend-swatch band--low" aria-hidden="true">○</span> {{ t('reports.band_low') }} <span class="muted">{{ t('reports.band_low_hint') }}</span></span>
+        <span class="legend-item"><span class="legend-swatch band--mixed" aria-hidden="true">◐</span> {{ t('reports.band_mixed') }} <span class="muted">{{ t('reports.band_mixed_hint') }}</span></span>
+        <span class="legend-item"><span class="legend-swatch band--high" aria-hidden="true">▲</span> {{ t('reports.band_high') }} <span class="muted">{{ t('reports.band_high_hint') }}</span></span>
+        <span class="legend-item"><span class="legend-swatch band--missing" aria-hidden="true">–</span> {{ t('reports.band_missing') }}</span>
+        <span class="legend-item legend-item--flag"><span aria-hidden="true">↔</span> {{ t('reports.legend_disagree') }}</span>
+        <span class="legend-item legend-item--flag"><span aria-hidden="true">↑</span> {{ t('reports.legend_changed') }}</span>
     </div>
 
     <div class="report-toolbar">
-        <div class="chip-row" role="group" aria-label="Filter students">
-            <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="filter-chip" data-filter="attention" aria-pressed="false">Needs attention</button>
-            <button type="button" class="filter-chip" data-filter="missing" aria-pressed="false">Missing</button>
-            <button type="button" class="filter-chip" data-filter="changed" aria-pressed="false">Changed from baseline</button>
+        <div class="chip-row" role="group" aria-label="{{ t('reports.filter_aria') }}">
+            <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">{{ t('reports.filter_all') }}</button>
+            <button type="button" class="filter-chip" data-filter="attention" aria-pressed="false">{{ t('reports.filter_attention') }}</button>
+            <button type="button" class="filter-chip" data-filter="missing" aria-pressed="false">{{ t('reports.filter_missing') }}</button>
+            <button type="button" class="filter-chip" data-filter="changed" aria-pressed="false">{{ t('reports.filter_changed') }}</button>
         </div>
-        <label class="report-sort">Sort
+        <label class="report-sort">{{ t('reports.sort_label') }}
             <select id="report-sort">
-                <option value="name">Name (A–Z)</option>
-                <option value="signal">Highest signal</option>
+                <option value="name">{{ t('reports.sort_name') }}</option>
+                <option value="signal">{{ t('reports.sort_signal') }}</option>
             </select>
         </label>
     </div>
 
     <p class="report-status muted" id="report-status" aria-live="polite">
-        {{ report.summary.students }} students · {{ report.summary.assignments }} assignments · {{ report.summary.analyzed }} scored
+        {{ t('reports.status_line', students=report.summary.students, assignments=report.summary.assignments, analyzed=report.summary.analyzed) }}
     </p>
 
     {% if report['items'] and report.breakdown.assignments %}
         <div class="report-grid-wrap" id="report-grid-wrap">
-            <table class="report-grid" id="report-grid" role="grid" aria-label="Class report: students by assignment">
+            <table class="report-grid" id="report-grid" role="grid" aria-label="{{ t('reports.grid_aria') }}">
                 <thead>
                     <tr>
                         <th scope="col" class="grid-corner-cell">
                             <button type="button" class="grid-corner" data-open="class"
-                                    aria-label="Open class overview for {{ classroom.name }}">
-                                <span class="corner-title">Class overview</span>
-                                <span class="corner-meta">{{ report.summary.students }} students · {{ report.summary.assignments }} assignments</span>
+                                    aria-label="{{ t('reports.corner_aria', name=classroom.name) }}">
+                                <span class="corner-title">{{ t('reports.corner_title') }}</span>
+                                <span class="corner-meta">{{ t('reports.corner_meta', students=report.summary.students, assignments=report.summary.assignments) }}</span>
                             </button>
                         </th>
                         {% for a in report.breakdown.assignments %}
                             <th scope="col">
                                 <button type="button" class="grid-col-head" data-open="assignment-{{ a.id }}"
-                                        aria-label="Open assignment report: {{ a.title }}">
+                                        aria-label="{{ t('reports.col_aria', title=a.title) }}">
                                     <span class="col-title">{{ a.title }}</span>
                                     <span class="col-meta">
-                                        {% if a.due_date %}Due {{ a.due_date }}{% else %}No due date{% endif %}
+                                        {% if a.due_date %}{{ t('reports.due', date=a.due_date) }}{% else %}{{ t('reports.no_due_date') }}{% endif %}
                                         {% if a.average is not none %} · avg {{ a.average|round|int }}{% endif %}
                                     </span>
                                 </button>
@@ -91,11 +90,11 @@
                         <tr data-student-id="{{ student.id }}" data-row="{{ row_index }}">
                             <th scope="row" class="grid-row-head-cell">
                                 <button type="button" class="grid-row-head" data-open="student-{{ student.id }}"
-                                        aria-label="Open student report: {{ student.name }}">
+                                        aria-label="{{ t('reports.row_aria', name=student.name) }}">
                                     <span class="row-name">{{ student.name }}</span>
                                     <span class="row-meta">
-                                        {% if student.average is not none %}Avg {{ student.average|round|int }}{% else %}No scores{% endif %}
-                                        {% if student.changed_count %} · {{ student.changed_count }} changed{% endif %}
+                                        {% if student.average is not none %}{{ t('reports.avg_prefix', avg=student.average|round|int) }}{% else %}{{ t('reports.no_scores') }}{% endif %}
+                                        {% if student.changed_count %} · {{ t('reports.changed_suffix', count=student.changed_count) }}{% endif %}
                                     </span>
                                 </button>
                             </th>
@@ -142,22 +141,22 @@
                 </tbody>
             </table>
         </div>
-        <p class="report-empty-row" id="report-empty-row" hidden>No students match this filter. <button type="button" class="link-button" data-clear-filter>Clear filter</button></p>
+        <p class="report-empty-row" id="report-empty-row" hidden>{{ t('reports.no_match') }} <button type="button" class="link-button" data-clear-filter>{{ t('reports.clear_filter') }}</button></p>
         {% if report.meta.window and report.meta.window.total > report.meta.window.returned %}
-            <p class="muted">Showing the first {{ report.meta.window.returned }} of {{ report.meta.window.total }} students. The API supports paging with <code>offset</code> and <code>limit</code>.</p>
+            <p class="muted">{{ t('reports.window_note', returned=report.meta.window.returned, total=report.meta.window.total) }}</p>
         {% endif %}
-        <noscript><p class="muted">The grid is readable without JavaScript. Open a student or assignment from the links in the page header rows to see details.</p></noscript>
+        <noscript><p class="muted">{{ t('reports.noscript') }}</p></noscript>
     {% elif report['items'] %}
         <div class="empty-state">
-            <h2>No assignments yet</h2>
-            <p class="muted">Create an assignment for this class and its column will appear here.</p>
-            <a class="button" href="{{ url_for('assignments.new') }}">Create an assignment</a>
+            <h2>{{ t('reports.empty_assignments_title') }}</h2>
+            <p class="muted">{{ t('reports.empty_assignments_message') }}</p>
+            <a class="button" href="{{ url_for('assignments.new') }}">{{ t('reports.empty_assignments_action') }}</a>
         </div>
     {% else %}
         <div class="empty-state">
-            <h2>No students yet</h2>
-            <p class="muted">Add students to {{ classroom.name }} to start its report.</p>
-            <a class="button" href="{{ url_for('add_students', classroom_id=classroom.id) }}">Add students</a>
+            <h2>{{ t('reports.empty_students_title') }}</h2>
+            <p class="muted">{{ t('reports.empty_students_message', name=classroom.name) }}</p>
+            <a class="button" href="{{ url_for('add_students', classroom_id=classroom.id) }}">{{ t('reports.empty_students_action') }}</a>
         </div>
     {% endif %}
 
@@ -165,7 +164,7 @@
            aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">
         <div class="drawer-top">
             <p class="drawer-eyebrow" id="drawer-scope">Report</p>
-            <button type="button" class="drawer-close" id="drawer-close" aria-label="Close report">×</button>
+            <button type="button" class="drawer-close" id="drawer-close" aria-label="{{ t('reports.drawer_close_aria') }}">×</button>
         </div>
         <h2 class="drawer-title" id="drawer-title">Report</h2>
         <p class="drawer-context" id="drawer-context"></p>

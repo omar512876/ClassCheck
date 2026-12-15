@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}Error {{ code }}{% endblock %}
+{% block title %}{{ t('errors.title', code=code) }}{% endblock %}
 
 {% block main_width %}site-main--auth{% endblock %}
 
@@ -8,9 +8,9 @@
     <section class="error-card" role="alert">
         <p class="apology-code">{{ code }}</p>
         <div class="error-paper">
-            <h1 class="page-title">Something went wrong</h1>
+            <h1 class="page-title">{{ t('errors.heading') }}</h1>
             <p class="lead">{{ message }}</p>
-            <a class="button" href="{{ url_for('dashboard') }}">Return to classrooms</a>
+            <a class="button" href="{{ url_for('dashboard') }}">{{ t('common.return_to_classrooms') }}</a>
         </div>
     </section>
 {% endblock %}

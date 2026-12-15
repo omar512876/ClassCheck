@@ -1,35 +1,35 @@
 {% extends "layout.html" %}
 
-{% block title %}Quick check{% endblock %}
+{% block title %}{{ t('analyze.title') }}{% endblock %}
 
 {% block main %}
     <div class="page-heading">
-        <h1 class="page-title">Quick check</h1>
-        <p class="lead">Paste any passage you want to verify. It is not tied to a classroom or student, and nothing you paste is saved.</p>
+        <h1 class="page-title">{{ t('analyze.title') }}</h1>
+        <p class="lead">{{ t('analyze.lead') }}</p>
     </div>
 
     <form action="{{ url_for('analyze') }}" method="post" class="form-paper analyze-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
-            <label for="input_text">Text to check</label>
+            <label for="input_text">{{ t('analyze.text_label') }}</label>
             <textarea id="input_text" name="input_text" rows="10" maxlength="5000" required
                       data-count-target="word-count" data-count-mode="words" data-count-unit="word" data-count-min="150"
                       placeholder="Paste up to 5,000 characters"></textarea>
-            <p class="field-hint"><span id="word-count" aria-live="polite">0 words</span> · 150+ words give a steadier reading. English only.</p>
+            <p class="field-hint"><span id="word-count" aria-live="polite">{{ t('wordcount.words', count=0) }}</span> · {{ t('analyze.words_hint') }}</p>
         </div>
         {% if custom_detectors %}
             <fieldset class="choice-group">
-                <legend>Your detectors <span class="muted">(optional)</span></legend>
-                <p class="field-hint">Only selected detectors receive this text. Each selection is unchecked by default.</p>
+                <legend>{{ t('analyze.detectors_legend') }} <span class="muted">{{ t('common.optional') }}</span></legend>
+                <p class="field-hint">{{ t('analyze.detectors_hint') }}</p>
                 {% for detector in custom_detectors %}
                     <label class="choice">
                         <input type="checkbox" name="custom_detector_ids" value="{{ detector.id }}">
                         <span>{{ detector.name }} — {{ detector.host }}</span>
                     </label>
-                    <p class="field-hint">Text you check with this detector is sent to {{ detector.host }}. Do not use it for student work unless your school allows it.</p>
+                    <p class="field-hint">{{ t('analyze.detector_sent_hint', host=detector.host) }}</p>
                 {% endfor %}
             </fieldset>
         {% endif %}
-        <button class="button" type="submit">Check text</button>
+        <button class="button" type="submit">{{ t('analyze.button') }}</button>
     </form>
 {% endblock %}

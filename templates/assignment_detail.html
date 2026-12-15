@@ -5,29 +5,29 @@
 {% block main_width %}site-main--wide{% endblock %}
 
 {% block main %}
-    <a class="back-link" href="{{ url_for('assignments.index') }}">Back to assignments</a>
+    <a class="back-link" href="{{ url_for('assignments.index') }}">{{ t('assignment_detail.back', title=t('nav.assignments')) }}</a>
     <div class="page-heading page-heading--row">
         <div>
             <h1 class="page-title">{{ assignment.title }}</h1>
-            <p class="lead">Photograph each student's work, then analyze everything together.</p>
-            {% if assignment.due_date %}<p class="field-hint">Due {{ assignment.due_date }}</p>{% endif %}
+            <p class="lead">{{ t('assignment_detail.lead') }}</p>
+            {% if assignment.due_date %}<p class="field-hint">{{ t('assignment_detail.due', date=assignment.due_date) }}</p>{% endif %}
         </div>
         <div class="heading-actions">
             {% if counts.analyzed %}
-                <a class="button button--secondary" href="{{ url_for('assignments.report', assignment_id=assignment.id) }}">View report</a>
+                <a class="button button--secondary" href="{{ url_for('assignments.report', assignment_id=assignment.id) }}">{{ t('assignment_detail.view_report') }}</a>
             {% endif %}
         </div>
     </div>
 
     <section class="card progress-card" aria-labelledby="progress-title">
-        <h2 id="progress-title" class="section-title">Progress</h2>
+        <h2 id="progress-title" class="section-title">{{ t('assignment_detail.progress_title') }}</h2>
         <p>
-            <strong>{{ counts.analyzed }}</strong> analyzed ·
-            <strong>{{ counts.captured }}</strong> ready ·
-            <strong>{{ counts.review }}</strong> needs text review ·
-            <strong>{{ counts.pending }}</strong> waiting ·
-            {% if counts.failed %}<strong>{{ counts.failed }}</strong> could not be read ·{% endif %}
-            <strong>{{ counts.excluded }}</strong> excluded
+            <strong>{{ counts.analyzed }}</strong> {{ t('assignment_detail.analyzed') }} ·
+            <strong>{{ counts.captured }}</strong> {{ t('assignment_detail.ready') }} ·
+            <strong>{{ counts.review }}</strong> {{ t('assignment_detail.needs_review') }} ·
+            <strong>{{ counts.pending }}</strong> {{ t('assignment_detail.waiting') }} ·
+            {% if counts.failed %}<strong>{{ counts.failed }}</strong> {{ t('assignment_detail.could_not_read') }} ·{% endif %}
+            <strong>{{ counts.excluded }}</strong> {{ t('assignment_detail.excluded') }}
         </p>
         {% if in_scope %}
             <div class="progress-track" role="img" aria-label="{{ counts.analyzed }} of {{ in_scope }} students analyzed">
@@ -37,13 +37,13 @@
         <div class="form-actions form-actions--start">
             {% if next_pending %}
                 <a class="button" href="{{ url_for('assignments.capture', assignment_id=assignment.id, student_id=next_pending.student_id) }}">
-                    {{ 'Continue reviewing' if next_pending.status == 'review' else ('Continue capturing' if counts.captured or counts.analyzed else 'Start capturing') }}
+                    {{ t('assignment_detail.continue_reviewing') if next_pending.status == 'review' else (t('assignment_detail.continue_capturing') if counts.captured or counts.analyzed else t('assignment_detail.start_capturing')) }}
                 </a>
             {% endif %}
             {% if ready %}
                 <form action="{{ url_for('assignments.analyze_all', assignment_id=assignment.id) }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="button {{ 'button--secondary' if next_pending else '' }}" type="submit">Analyze {{ ready }} submission{{ 's' if ready != 1 }}</button>
+                    <button class="button {{ 'button--secondary' if next_pending else '' }}" type="submit">{{ t('assignment_detail.analyze_one', count=ready) if ready == 1 else t('assignment_detail.analyze_many', count=ready) }}</button>
                 </form>
             {% endif %}
         </div>
@@ -56,35 +56,35 @@
             <div class="table-paper"><div class="table-scroll">
                 <table class="classroom-table">
                     <thead><tr>
-                        <th scope="col">Student</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Review pages</th>
-                        <th scope="col">Result</th>
+                        <th scope="col">{{ t('assignment_detail.col_student') }}</th>
+                        <th scope="col">{{ t('assignment_detail.col_status') }}</th>
+                        <th scope="col">{{ t('assignment_detail.col_pages') }}</th>
+                        <th scope="col">{{ t('assignment_detail.col_result') }}</th>
                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr></thead>
                     <tbody>
                     {% for s in c.students %}
                         <tr class="{{ 'row-muted' if s.status == 'excluded' }}">
                             <th scope="row">{{ s.student_name }}</th>
-                            <td data-label="Status">{{ status_pill(s.status) }}</td>
-                            <td data-label="Review pages">{{ s.page_count or '-' }}</td>
-                            <td data-label="Result">{% if s.status == 'analyzed' %}{{ band_pill(s.band) }}{% else %}-{% endif %}</td>
+                            <td data-label="{{ t('assignment_detail.col_status') }}">{{ status_pill(s.status) }}</td>
+                            <td data-label="{{ t('assignment_detail.col_pages') }}">{{ s.page_count or '-' }}</td>
+                            <td data-label="{{ t('assignment_detail.col_result') }}">{% if s.status == 'analyzed' %}{{ band_pill(s.band) }}{% else %}-{% endif %}</td>
                             <td class="table-action">
                                 <div class="row-actions">
                                     {% if s.status != 'excluded' %}
                                         <a class="button button--small button--secondary" href="{{ url_for('assignments.capture', assignment_id=assignment.id, student_id=s.student_id) }}">
-                                            {{ 'Scan' if s.status == 'pending' else ('Review text' if s.status == 'review' else 'View text') }}
+                                            {{ t('assignment_detail.scan') if s.status == 'pending' else (t('assignment_detail.review_text') if s.status == 'review' else t('assignment_detail.view_text')) }}
                                         </a>
                                     {% endif %}
                                     {% if s.status == 'analyzed' %}
-                                        <a class="button button--small" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">Report</a>
+                                        <a class="button button--small" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">{{ t('assignment_detail.report') }}</a>
                                     {% endif %}
                                     <form action="{{ url_for('assignments.set_status', assignment_id=assignment.id, student_id=s.student_id) }}" method="post">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         {% if s.status == 'excluded' %}
-                                            <button class="button button--small button--secondary" name="action" value="include" type="submit">Include</button>
+                                            <button class="button button--small button--secondary" name="action" value="include" type="submit">{{ t('assignment_detail.include') }}</button>
                                         {% else %}
-                                            <button class="button button--small button--secondary" name="action" value="exclude" type="submit" title="For example, absent today">Exclude</button>
+                                            <button class="button button--small button--secondary" name="action" value="exclude" type="submit" title="{{ t('assignment_detail.exclude_title') }}">{{ t('assignment_detail.exclude') }}</button>
                                         {% endif %}
                                     </form>
                                 </div>

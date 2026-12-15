@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flask import Flask
 
+import i18n
 from helpers import auth_error_response
 from supabase_auth import SupabaseAuthError
 
@@ -11,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 app = Flask(__name__, template_folder=str(ROOT / "templates"))
 app.secret_key = "auth-helper-test-secret-key-at-least-32-bytes"
 app.jinja_env.globals["csrf_token"] = lambda: "test-csrf-token"
+app.jinja_env.globals["t"] = lambda key, **values: i18n.translate("en", key, **values)
+app.jinja_env.globals["current_lang"] = "en"
+app.jinja_env.globals["is_rtl"] = False
 app.add_url_rule("/", endpoint="dashboard", view_func=lambda: "")
 app.add_url_rule("/login", endpoint="login", view_func=lambda: "")
 app.add_url_rule("/register", endpoint="register", view_func=lambda: "")

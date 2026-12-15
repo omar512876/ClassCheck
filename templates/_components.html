@@ -1,19 +1,19 @@
 {# Shared building blocks. Thresholds match scoring.py: <35 low, <65 mid, otherwise high. #}
 
 {% macro band_pill(band) -%}
-    {%- if band == 'high' -%}<span class="pill pill--high">Worth a closer look</span>
-    {%- elif band == 'mid' -%}<span class="pill pill--mid">Inconclusive</span>
-    {%- elif band == 'low' -%}<span class="pill pill--low">Nothing stood out</span>
-    {%- else -%}<span class="pill">Not analyzed</span>{%- endif -%}
+    {%- if band == 'high' -%}<span class="pill pill--high">{{ t('pill.high') }}</span>
+    {%- elif band == 'mid' -%}<span class="pill pill--mid">{{ t('pill.mid') }}</span>
+    {%- elif band == 'low' -%}<span class="pill pill--low">{{ t('pill.low') }}</span>
+    {%- else -%}<span class="pill">{{ t('pill.not_analyzed') }}</span>{%- endif -%}
 {%- endmacro %}
 
 {% macro status_pill(status) -%}
-    {%- if status == 'pending' -%}<span class="pill">Waiting for photos</span>
-    {%- elif status == 'review' -%}<span class="pill pill--info">Review OCR text</span>
-    {%- elif status == 'captured' -%}<span class="pill pill--info">Ready to analyze</span>
-    {%- elif status == 'analyzed' -%}<span class="pill pill--low">Analyzed</span>
-    {%- elif status == 'failed' -%}<span class="pill pill--high">Could not read</span>
-    {%- elif status == 'excluded' -%}<span class="pill pill--muted">Excluded</span>
+    {%- if status == 'pending' -%}<span class="pill">{{ t('status.waiting') }}</span>
+    {%- elif status == 'review' -%}<span class="pill pill--info">{{ t('status.review') }}</span>
+    {%- elif status == 'captured' -%}<span class="pill pill--info">{{ t('status.captured') }}</span>
+    {%- elif status == 'analyzed' -%}<span class="pill pill--low">{{ t('status.analyzed') }}</span>
+    {%- elif status == 'failed' -%}<span class="pill pill--high">{{ t('status.failed') }}</span>
+    {%- elif status == 'excluded' -%}<span class="pill pill--muted">{{ t('status.excluded') }}</span>
     {%- endif -%}
 {%- endmacro %}
 
@@ -25,7 +25,7 @@
             <div class="score-bar-fill score-bar-fill--{{ level }}" style="width: {{ value|round(1) }}%"></div>
         </div>
         <div class="score-bar-scale" aria-hidden="true">
-            <span>Few signals</span><span>Mixed</span><span>Strong</span>
+            <span>{{ t('scorebar.few') }}</span><span>{{ t('scorebar.mixed') }}</span><span>{{ t('scorebar.strong') }}</span>
         </div>
     </div>
 {% endmacro %}
@@ -33,38 +33,39 @@
 {% macro verdict(summary) %}
     {% if summary.average is not none %}
         <section class="card verdict verdict--{{ summary.band }}" aria-labelledby="verdict-title">
-            <p class="verdict-eyebrow">Overall result</p>
+            <p class="verdict-eyebrow">{{ t('verdict.eyebrow') }}</p>
             <h2 id="verdict-title" class="verdict-title">{{ summary.headline }}</h2>
             <p class="verdict-score">
                 <span class="verdict-number">{{ summary.average|round|int }}</span>
-                <span class="verdict-of">/ 100 AI-likeness</span>
+                <span class="verdict-of">{{ t('verdict.of_100') }}</span>
             </p>
-            {{ score_bar(summary.average, "Overall AI-likeness") }}
+            {{ score_bar(summary.average, t('verdict.ai_likeness')) }}
             <p class="verdict-action">{{ summary.action }}</p>
 
             <div class="confidence confidence--{{ summary.confidence }}">
-                <strong>{{ 'Low' if summary.confidence == 'low' else 'Moderate' }} confidence</strong>
+                <strong>{{ t('verdict.confidence_low') if summary.confidence == 'low' else t('verdict.confidence_moderate') }}</strong>
                 {% if summary.reasons %}
                     <ul class="reason-list">
                         {% for reason in summary.reasons %}<li>{{ reason }}</li>{% endfor %}
                     </ul>
                 {% else %}
-                    <p class="muted">The text is long enough and the detectors agree. That still is not proof.</p>
+                    <p class="muted">{{ t('verdict.long_enough') }}</p>
                 {% endif %}
             </div>
             {% if summary.detector_count > 1 and summary.agree %}
-                <p class="muted verdict-agree">Both detectors point the same way.</p>
+                <p class="muted verdict-agree">{{ t('verdict.agree') }}</p>
             {% endif %}
         </section>
     {% else %}
         <section class="card verdict" aria-labelledby="verdict-title">
-            <h2 id="verdict-title" class="verdict-title">No result</h2>
-            <p class="muted">None of the detectors could score this text. See the notes below.</p>
+            <h2 id="verdict-title" class="verdict-title">{{ t('verdict.no_result_title') }}</h2>
+            <p class="muted">{{ t('verdict.no_result_text') }}</p>
         </section>
     {% endif %}
 {% endmacro %}
 
-{% macro detector_rows(results, title="What each detector found", section_id="detectors-title") %}
+{% macro detector_rows(results, title=None, section_id="detectors-title") %}
+    {% set title = title or t('detectors.title') %}
     <section class="results-section" aria-labelledby="{{ section_id }}">
         <h2 id="{{ section_id }}" class="section-title">{{ title }}</h2>
         <div class="detector-list">
@@ -79,9 +80,9 @@
                     </div>
                     {% if r.source and r.source.startswith('Your API:') %}<p class="muted">{{ r.source }}</p>{% endif %}
                     {% if r.description %}<p class="muted">{{ r.description }}</p>{% endif %}
-                    {% if r.truncated %}<p class="muted">Only the first part of the text was sent to this API.</p>{% endif %}
+                    {% if r.truncated %}<p class="muted">{{ t('detectors.truncated_note') }}</p>{% endif %}
                     {% if r.error or r.score is none %}
-                        <p class="muted detector-unavailable">Unavailable{% if r.error %}: {{ r.error }}{% endif %}</p>
+                        <p class="muted detector-unavailable">{{ t('detectors.unavailable') }}{% if r.error %}: {{ r.error }}{% endif %}</p>
                     {% else %}
                         {{ score_bar(r.score, r.name) }}
                     {% endif %}
@@ -93,12 +94,12 @@
 
 {% macro how_to_read() %}
     <details class="card how-to-read">
-        <summary>How to read this result</summary>
+        <summary>{{ t('how_to_read.summary') }}</summary>
         <ul>
-            <li>The number is an <strong>AI-likeness score</strong>, not a probability. 50 does not mean "50% chance".</li>
-            <li>Low scores do not prove a person wrote the text, and high scores do not prove an AI did.</li>
-            <li>Detectors often flag simple, formal or non-native English writing, and they were trained on English only.</li>
-            <li>Use a result as a reason to look closer: compare with the student's other work and talk with them.</li>
+            <li>{{ t('how_to_read.b1') }}</li>
+            <li>{{ t('how_to_read.b2') }}</li>
+            <li>{{ t('how_to_read.b3') }}</li>
+            <li>{{ t('how_to_read.b4') }}</li>
         </ul>
     </details>
 {% endmacro %}

@@ -1,23 +1,22 @@
 {% extends "layout.html" %}
 
-{% block title %}Reports{% endblock %}
+{% block title %}{{ t('reports_index.title') }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
 
 {% block main %}
     <div class="page-heading page-heading--row">
         <div>
-            <h1 class="page-title">Reports</h1>
-            <p class="lead">One grid per class. Open a cell, a student or an assignment without leaving the page.</p>
+            <h1 class="page-title">{{ t('reports_index.title') }}</h1>
+            <p class="lead">{{ t('reports_index.lead') }}</p>
         </div>
         <div class="heading-actions">
-            <a class="button button--secondary" href="{{ url_for('assignments.index') }}">Assignments</a>
+            <a class="button button--secondary" href="{{ url_for('assignments.index') }}">{{ t('reports_index.assignments_link') }}</a>
         </div>
     </div>
 
     <p class="report-note" role="note">
-        <strong>Indicators, not proof.</strong>
-        AI signal scores can be wrong, especially on short text and writing by non-native English speakers.
-        Compare each student with their own earlier work.
+        <strong>{{ t('reports.note_strong') }}</strong>
+        {{ t('reports.note_text') }}
     </p>
 
     {% if classrooms %}
@@ -26,22 +25,22 @@
                 <table class="classroom-table">
                     <thead>
                         <tr>
-                            <th scope="col">Class</th>
-                            <th scope="col">Year</th>
-                            <th scope="col">Students</th>
-                            <th scope="col">Assignments</th>
-                            <th scope="col">Report</th>
+                            <th scope="col">{{ t('reports_index.col_class') }}</th>
+                            <th scope="col">{{ t('reports_index.col_year') }}</th>
+                            <th scope="col">{{ t('reports_index.col_students') }}</th>
+                            <th scope="col">{{ t('reports_index.col_assignments') }}</th>
+                            <th scope="col">{{ t('reports_index.col_report') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for c in classrooms %}
                             <tr>
                                 <th scope="row">{{ c.name }}</th>
-                                <td data-label="Year">{{ c.school_year or "-" }}</td>
-                                <td data-label="Students"><span class="count-badge">{{ c.student_count }}</span></td>
-                                <td data-label="Assignments"><span class="count-badge">{{ c.assignment_count }}</span></td>
-                                <td class="table-action" data-label="Report">
-                                    <a class="button button--small" href="{{ url_for('reports.class_page', classroom_id=c.id) }}">Open report</a>
+                                <td data-label="{{ t('reports_index.col_year') }}">{{ c.school_year or "-" }}</td>
+                                <td data-label="{{ t('reports_index.col_students') }}"><span class="count-badge">{{ c.student_count }}</span></td>
+                                <td data-label="{{ t('reports_index.col_assignments') }}"><span class="count-badge">{{ c.assignment_count }}</span></td>
+                                <td class="table-action" data-label="{{ t('reports_index.col_report') }}">
+                                    <a class="button button--small" href="{{ url_for('reports.class_page', classroom_id=c.id) }}">{{ t('reports_index.open_report') }}</a>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -51,9 +50,9 @@
         </div>
     {% else %}
         <div class="empty-state">
-            <h2>No classes yet</h2>
-            <p class="muted">Create a class first, then its report will appear here.</p>
-            <a class="button" href="{{ url_for('add_classroom') }}">Add a class</a>
+            <h2>{{ t('reports_index.empty_title') }}</h2>
+            <p class="muted">{{ t('reports_index.empty_message') }}</p>
+            <a class="button" href="{{ url_for('add_classroom') }}">{{ t('reports_index.empty_action') }}</a>
         </div>
     {% endif %}
 {% endblock %}

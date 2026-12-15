@@ -1,15 +1,15 @@
 {% extends "layout.html" %}
 {% from "_components.html" import band_pill %}
 
-{% block title %}Assignments{% endblock %}
+{% block title %}{{ t('assignments.title') }}{% endblock %}
 
 {% block main %}
     <div class="page-heading page-heading--row">
         <div>
-            <h1 class="page-title">Assignments</h1>
-            <p class="lead">Scan a class's work, analyze it, and read a report for each student.</p>
+            <h1 class="page-title">{{ t('assignments.title') }}</h1>
+            <p class="lead">{{ t('assignments.lead') }}</p>
         </div>
-        <a class="button" href="{{ url_for('assignments.new') }}">New assignment</a>
+        <a class="button" href="{{ url_for('assignments.new') }}">{{ t('assignments.new') }}</a>
     </div>
 
     {% if assignments %}
@@ -17,9 +17,9 @@
             <table class="classroom-table">
                 <thead><tr>
                     <th scope="col">Title</th>
-                    <th scope="col">Created</th>
-                    <th scope="col">Analyzed</th>
-                    <th scope="col">Worth a closer look</th>
+                    <th scope="col">{{ t('assignments.col_created') }}</th>
+                    <th scope="col">{{ t('assignments.col_analyzed') }}</th>
+                    <th scope="col">{{ t('assignments.col_flagged') }}</th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr></thead>
                 <tbody>
@@ -30,7 +30,7 @@
                         <td data-label="Analyzed"><span class="count-badge">{{ a.analyzed }} / {{ a.in_scope }}</span></td>
                         <td data-label="Worth a closer look">{% if a.analyzed %}<span class="count-badge">{{ a.flagged }}</span>{% else %}-{% endif %}</td>
                         <td class="table-action">
-                            <a class="button button--small button--secondary" href="{{ url_for('assignments.detail', assignment_id=a.id) }}">Open</a>
+                            <a class="button button--small button--secondary" href="{{ url_for('assignments.detail', assignment_id=a.id) }}">{{ t('assignments.open') }}</a>
                         </td>
                     </tr>
                 {% endfor %}
@@ -39,9 +39,9 @@
         </div></div>
     {% else %}
         <section class="empty-state" aria-labelledby="empty-assignments-title">
-            <h2 id="empty-assignments-title">No assignments yet</h2>
-            <p class="muted">Create one, choose the classrooms, then photograph each student's work.</p>
-            <a class="button" href="{{ url_for('assignments.new') }}">Create your first assignment</a>
+            <h2 id="empty-assignments-title">{{ t('assignments.empty_title') }}</h2>
+            <p class="muted">{{ t('assignments.empty_message') }}</p>
+            <a class="button" href="{{ url_for('assignments.new') }}">{{ t('assignments.empty_action') }}</a>
         </section>
     {% endif %}
 {% endblock %}

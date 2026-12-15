@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ classroom.name }}{% endblock %}
+
+{% block main %}
+    <a class="back-link" href="{{ url_for('dashboard') }}">{{ t('common.back_to_classrooms') }}</a>
+    <div class="page-heading page-heading--row">
+        <div>
+            <h1 class="page-title">{{ classroom.name }}</h1>
+            <p class="lead">{% if classroom.school_year %}{{ classroom.school_year }} · {% endif %}{{ t('students.count', count=students|length) }}</p>
+        </div>
+        <div class="heading-actions">
+            <a class="button button--secondary" href="{{ url_for('reports.class_page', classroom_id=classroom.id) }}">{{ t('report.open_report') }}</a>
+            <a class="button" href="{{ url_for('add_students', classroom_id=classroom.id) }}">{{ t('dashboard.add_students') }}</a>
+        </div>
+    </div>
+
+    {% if students %}
+        <div class="table-paper">
+            <div class="table-scroll">
+                <table class="classroom-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ t('assignment_detail.col_student') }}</th>
+                            <th scope="col"><span class="visually-hidden">{{ t('report.col_actions') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in students %}
+                            <tr>
+                                <th scope="row">{{ s.name }}</th>
+                                <td class="table-action">
+                                    <a class="button button--small button--secondary" href="{{ url_for('reports.class_page', classroom_id=classroom.id) }}?open=student-{{ s.id }}">{{ t('classroom_detail.view_report') }}</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <section class="empty-state" aria-labelledby="empty-students-title">
+            <h2 id="empty-students-title">{{ t('classroom_detail.empty_title') }}</h2>
+            <p class="muted">{{ t('classroom_detail.empty_message', name=classroom.name) }}</p>
+            <a class="button" href="{{ url_for('add_students', classroom_id=classroom.id) }}">{{ t('dashboard.add_students') }}</a>
+        </section>
+    {% endif %}
+{% endblock %}

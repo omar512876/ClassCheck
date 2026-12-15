@@ -1,61 +1,61 @@
 {% extends "layout.html" %}
 {% from "_components.html" import band_pill, status_pill, how_to_read %}
 
-{% block title %}Report: {{ assignment.title }}{% endblock %}
+{% block title %}{{ t('report.title', title=assignment.title) }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
 
 {% block main %}
-    <a class="back-link" href="{{ url_for('assignments.detail', assignment_id=assignment.id) }}">Back to {{ assignment.title }}</a>
+    <a class="back-link" href="{{ url_for('assignments.detail', assignment_id=assignment.id) }}">{{ t('report.back_to', title=assignment.title) }}</a>
     <div class="page-heading">
-        <h1 class="page-title">Report: {{ assignment.title }}</h1>
-        <p class="lead">A summary of the whole class, then each student. These are estimates, not proof of authorship.</p>
+        <h1 class="page-title">{{ t('report.title', title=assignment.title) }}</h1>
+        <p class="lead">{{ t('report.lead') }}</p>
     </div>
 
     {% if stats.not_done %}
         <p class="notice" role="status">
-            {{ stats.not_done }} student{{ 's' if stats.not_done != 1 }} still not analyzed.
-            <a href="{{ url_for('assignments.detail', assignment_id=assignment.id) }}">Finish capturing</a>
+            {{ t('report.still_not_analyzed_one', count=stats.not_done) if stats.not_done == 1 else t('report.still_not_analyzed', count=stats.not_done) }}
+            <a href="{{ url_for('assignments.detail', assignment_id=assignment.id) }}">{{ t('report.finish_capturing') }}</a>
         </p>
     {% endif %}
 
     <section class="card overall-summary" aria-labelledby="overall-title">
-        <h2 id="overall-title" class="section-title">Overall result</h2>
+        <h2 id="overall-title" class="section-title">{{ t('report.overall_title') }}</h2>
         {% if stats.analyzed %}
             <p class="overall-sentence">
-                <strong>{{ stats.analyzed }}</strong> of {{ stats.in_scope }} students analyzed.
-                <strong>{{ stats.high }}</strong> worth a closer look,
-                <strong>{{ stats.mid }}</strong> inconclusive,
-                <strong>{{ stats.low }}</strong> nothing stood out.
+                {{ t('report.analyzed_sentence_one', analyzed=stats.analyzed, total=stats.in_scope) if stats.in_scope == 1 else t('report.analyzed_sentence', analyzed=stats.analyzed, total=stats.in_scope) }}
+                {{ t('report.high_part', count=stats.high) }}
+                {{ t('report.mid_part', count=stats.mid) }}
+                {{ t('report.low_part', count=stats.low) }}
             </p>
             <div class="stack-bar" role="img"
-                 aria-label="{{ stats.high }} worth a closer look, {{ stats.mid }} inconclusive, {{ stats.low }} nothing stood out">
+                 aria-label="{{ t('report.high_part', count=stats.high) }} {{ t('report.mid_part', count=stats.mid) }} {{ t('report.low_part', count=stats.low) }}">
                 {% if stats.high %}<span class="stack-seg stack-seg--high" style="flex: {{ stats.high }}">{{ stats.high }}</span>{% endif %}
                 {% if stats.mid %}<span class="stack-seg stack-seg--mid" style="flex: {{ stats.mid }}">{{ stats.mid }}</span>{% endif %}
                 {% if stats.low %}<span class="stack-seg stack-seg--low" style="flex: {{ stats.low }}">{{ stats.low }}</span>{% endif %}
             </div>
             <ul class="legend-inline" aria-hidden="true">
-                <li><span class="dot dot--high"></span>Worth a closer look</li>
-                <li><span class="dot dot--mid"></span>Inconclusive</li>
-                <li><span class="dot dot--low"></span>Nothing stood out</li>
+                <li><span class="dot dot--high"></span>{{ t('pill.high') }}</li>
+                <li><span class="dot dot--mid"></span>{{ t('pill.mid') }}</li>
+                <li><span class="dot dot--low"></span>{{ t('pill.low') }}</li>
             </ul>
-            <p class="muted">Class average AI-likeness: {{ stats.average|round|int }}/100. Look at individual students rather than this average.
-                {% if stats.excluded %}{{ stats.excluded }} excluded student{{ 's' if stats.excluded != 1 }} not counted.{% endif %}</p>
+            <p class="muted">{{ t('report.class_average', avg=stats.average|round|int) }}
+                {% if stats.excluded %}{{ t('report.excluded_note', count=stats.excluded) if stats.excluded == 1 else t('report.excluded_note_many', count=stats.excluded) }}{% endif %}</p>
         {% else %}
-            <p class="muted">Nothing has been analyzed yet.</p>
+            <p class="muted">{{ t('report.nothing_analyzed') }}</p>
         {% endif %}
     </section>
 
     {% if flagged %}
         <section class="results-section" aria-labelledby="flagged-title">
-            <h2 id="flagged-title" class="section-title">Worth a closer look</h2>
+            <h2 id="flagged-title" class="section-title">{{ t('report.flagged_title') }}</h2>
             <ul class="flag-list">
                 {% for s in flagged|sort(attribute='overall_score', reverse=True) %}
                     <li class="card flag-item">
                         <div>
                             <strong>{{ s.student_name }}</strong>
-                            <span class="muted">{{ s.classroom_name }} · {{ s.overall_score|round|int }}/100 · {{ 'low' if s.confidence == 'low' else 'moderate' }} confidence</span>
+                            <span class="muted">{{ s.classroom_name }} · {{ s.overall_score|round|int }}/100 · {{ t('verdict.confidence_low') if s.confidence == 'low' else t('verdict.confidence_moderate') }}</span>
                         </div>
-                        <a class="button button--small" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">Open report</a>
+                        <a class="button button--small" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">{{ t('report.open_report') }}</a>
                     </li>
                 {% endfor %}
             </ul>
@@ -65,32 +65,32 @@
     {% for c in classrooms %}
         <section class="results-section" aria-labelledby="class-{{ c.id }}">
             <h2 id="class-{{ c.id }}" class="section-title">{{ c.name }}
-                <span class="muted section-note">{{ c.analyzed }} of {{ c.total }} analyzed{% if c.high %} · {{ c.high }} to look at{% endif %}</span>
+                <span class="muted section-note">{{ t('report.analyzed_of', analyzed=c.analyzed, total=c.total) }}{% if c.high %} · {{ t('report.to_look_at', count=c.high) }}{% endif %}</span>
             </h2>
             <div class="table-paper"><div class="table-scroll">
                 <table class="classroom-table">
                     <thead><tr>
-                        <th scope="col">Student</th>
-                        <th scope="col">Result</th>
-                        <th scope="col">Score</th>
-                        <th scope="col">Confidence</th>
-                        <th scope="col">Words</th>
-                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        <th scope="col">{{ t('report.col_student') }}</th>
+                        <th scope="col">{{ t('report.col_result') }}</th>
+                        <th scope="col">{{ t('report.col_score') }}</th>
+                        <th scope="col">{{ t('report.col_confidence') }}</th>
+                        <th scope="col">{{ t('report.col_words') }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ t('report.col_actions') }}</span></th>
                     </tr></thead>
                     <tbody>
                     {% for s in c.students %}
                         <tr class="{{ 'row-muted' if s.status == 'excluded' }}">
                             <th scope="row">{{ s.student_name }}</th>
                             {% if s.status == 'analyzed' %}
-                                <td data-label="Result">{{ band_pill(s.band) }}</td>
-                                <td data-label="Score">{{ s.overall_score|round|int }}/100</td>
-                                <td data-label="Confidence">{{ 'Low' if s.confidence == 'low' else 'Moderate' }}</td>
-                                <td data-label="Words">{{ s.word_count }}</td>
-                                <td class="table-action"><a class="button button--small button--secondary" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">Details</a></td>
+                                <td data-label="{{ t('report.col_result') }}">{{ band_pill(s.band) }}</td>
+                                <td data-label="{{ t('report.col_score') }}">{{ s.overall_score|round|int }}/100</td>
+                                <td data-label="{{ t('report.col_confidence') }}">{{ t('verdict.confidence_low') if s.confidence == 'low' else t('verdict.confidence_moderate') }}</td>
+                                <td data-label="{{ t('report.col_words') }}">{{ s.word_count }}</td>
+                                <td class="table-action"><a class="button button--small button--secondary" href="{{ url_for('assignments.student_report', assignment_id=assignment.id, student_id=s.student_id) }}">{{ t('report.details') }}</a></td>
                             {% else %}
-                                <td colspan="4" data-label="Status">{{ status_pill(s.status) }}</td>
+                                <td colspan="4" data-label="{{ t('assignment_detail.col_status') }}">{{ status_pill(s.status) }}</td>
                                 <td class="table-action">
-                                    {% if s.status != 'excluded' %}<a class="button button--small button--secondary" href="{{ url_for('assignments.capture', assignment_id=assignment.id, student_id=s.student_id) }}">Scan</a>{% endif %}
+                                    {% if s.status != 'excluded' %}<a class="button button--small button--secondary" href="{{ url_for('assignments.capture', assignment_id=assignment.id, student_id=s.student_id) }}">{{ t('report.scan') }}</a>{% endif %}
                                 </td>
                             {% endif %}
                         </tr>

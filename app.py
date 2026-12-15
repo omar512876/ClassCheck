@@ -3,10 +3,11 @@ import re
 import uuid
 from dotenv import load_dotenv
 
-from flask import Flask, flash, render_template, redirect, abort, request, session
+from flask import Flask, flash, g, render_template, redirect, abort, request, session
 from flask_wtf.csrf import CSRFProtect
 import psycopg2
 
+import i18n
 from helpers import query, execute_many, login_required, apology, auth_error_response
 import scoring
 from assignments import bp as assignments_bp
@@ -44,9 +45,64 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_PAGES_PER_STUDENT * MAX_FILE_BYTES + 1024
 cleanup_legacy_uploads(os.path.join(app.instance_path, "uploads"))
 CSRFProtect(app)
 
+
+@app.context_processor
+def inject_language():
+    lang = i18n.get_current_language()
+    return {"current_lang": lang, "is_rtl": i18n.is_rtl(lang)}
+
+
+# t must be a Jinja global (not only a context processor) so macros imported
+# from other templates, e.g. _components.html, can call it. i18n.t resolves
+# the language per request via flask.g, so a static global is safe.
+app.jinja_env.globals["t"] = i18n.t
+
+
+@app.before_request
+def select_language():
+    g.lang = i18n.get_current_language()
+
+
+@app.after_request
+def remember_language(response):
+    requested = i18n.normalize_language(request.args.get("lang"))
+    if requested:
+        response.set_cookie(
+            i18n.LANGUAGE_COOKIE, requested,
+            max_age=i18n.LANGUAGE_COOKIE_MAX_AGE, path="/", samesite="Lax",
+        )
+    return response
+
 # Pragmatic email pattern: local part, "@", domain with at least one dot
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
 SUPABASE_AUTH_PASSWORD_MARKER = "!supabase-auth-managed!"
+
+PASSWORD_MIN_LENGTH = 8
+
+
+def password_validation_error(password):
+    """Return the i18n key for the first unmet password rule, else None.
+
+    Rules: at least 8 characters, one uppercase letter, one lowercase
+    letter, one digit and one symbol.
+    """
+    password = password or ""
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return "password.too_short"
+    if not any(c.isupper() for c in password):
+        return "password.no_uppercase"
+    if not any(c.islower() for c in password):
+        return "password.no_lowercase"
+    if not any(c.isdigit() for c in password):
+        return "password.no_digit"
+    if not any(not c.isalnum() and not c.isspace() for c in password):
+        return "password.no_symbol"
+    return None
+
+
+def _password_error_message(password):
+    key = password_validation_error(password)
+    return i18n.t(key) if key else None
 
 DETECTORS = [Perplexity(), DistilBertDetector()]
 app.config["DETECTORS"] = DETECTORS  # used by the assignments blueprint
@@ -60,7 +116,17 @@ MAX_NAME_LENGTH = 100
 
 @app.errorhandler(413)
 def too_large(_error):
-    return apology("That upload is too large. Send fewer or smaller photos at a time.", 413)
+    return apology(i18n.t("errors.413"), 413)
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    return apology(i18n.t("errors.404"), 404)
+
+
+@app.errorhandler(500)
+def internal_error(_error):
+    return apology(i18n.t("errors.500"), 500)
 
 
 def parse_names(raw):
@@ -151,6 +217,17 @@ def get_owned_classroom_or_404(classroom_id):
     return rows[0]
 
 
+@app.route("/classrooms/<int:classroom_id>")
+@login_required
+def classroom_detail(classroom_id):
+    classroom = get_owned_classroom_or_404(classroom_id)
+    students = query(
+        "SELECT id, name FROM students WHERE classroom_id = %s ORDER BY name, id",
+        (classroom_id,),
+    )
+    return render_template("classroom_detail.html", classroom=classroom, students=students)
+
+
 @app.route("/classrooms/<int:classroom_id>/students/add", methods=["GET", "POST"])
 @login_required
 def add_students(classroom_id):
@@ -221,9 +298,9 @@ def analyze():
     if request.method == "POST":
         input_text = (request.form.get("input_text") or "").strip()
         if not input_text:
-            return apology("please provide a text first")
+            return apology(i18n.t("analyze.empty_text"))
         if len(input_text) > MAX_CHARS:
-            return apology(f"Maximum characters allowed is {MAX_CHARS}")
+            return apology(i18n.t("analyze.too_long", max=MAX_CHARS))
 
         results, truncated = scoring.run_detectors(DETECTORS, input_text)
         selected_ids = request.form.getlist("custom_detector_ids")
@@ -233,12 +310,12 @@ def analyze():
             or len(identifier) > 19
             for identifier in selected_ids
         ):
-            return apology("Choose only your enabled detectors.")
+            return apology(i18n.t("analyze.choose_detectors"))
         requested_ids = [int(identifier) for identifier in selected_ids]
         if any(identifier < 1 or identifier > 9223372036854775807 for identifier in requested_ids):
-            return apology("Choose only your enabled detectors.")
+            return apology(i18n.t("analyze.choose_detectors"))
         if len(set(requested_ids)) != len(requested_ids):
-            return apology("Choose only your enabled detectors.")
+            return apology(i18n.t("analyze.choose_detectors"))
         custom_results = []
         if requested_ids:
             selected = query(
@@ -252,7 +329,7 @@ def analyze():
                 (session["user_id"], requested_ids),
             )
             if len(selected) != len(requested_ids):
-                return apology("Choose only your enabled detectors.")
+                return apology(i18n.t("analyze.choose_detectors"))
             by_id = {int(detector["id"]): detector for detector in selected}
             for identifier in requested_ids:
                 detector = ApiDetector(by_id[identifier])
@@ -291,13 +368,17 @@ def register():
 
         # verify input (blanck and paswoord match)
         if not name or not email or not password or not pass_conf:
-            return apology("please fill all the boxes")
+            return apology(i18n.t("msg.fill_boxes"))
         if not password == pass_conf:
-            return apology("password dosent match")
+            return apology(i18n.t("msg.password_mismatch"))
 
         # verify email with RE
         if len(email) > 254 or not EMAIL_RE.fullmatch(email):
-            return apology("please enter a valid email address")
+            return apology(i18n.t("msg.invalid_email"))
+
+        password_error = _password_error_message(password)
+        if password_error:
+            return apology(password_error, 400)
 
         redirect_url = os.environ.get("SUPABASE_AUTH_REDIRECT_URL", "").strip()
         if not redirect_url:
@@ -315,7 +396,7 @@ def register():
         except SupabaseAuthError as error:
             return auth_error_response(error, "register")
 
-        flash("Check your email to confirm your account before logging in.")
+        flash(i18n.t("msg.check_email_flash"))
         return redirect("/login")
 
     return render_template("register.html")
@@ -333,9 +414,9 @@ def login():
         password = request.form.get("password") or ""
 
         if not email:
-            return apology("must provide email", 403)
+            return apology(i18n.t("msg.must_email"), 403)
         if not password:
-            return apology("must provide password", 403)
+            return apology(i18n.t("msg.must_password"), 403)
 
         try:
             response = auth_request(
@@ -354,7 +435,7 @@ def login():
         if not (user.get("email_confirmed_at") or user.get("confirmed_at")):
             return render_template(
                 "login.html",
-                notice="Please confirm your email address using the link we sent, then log in.",
+                notice=i18n.t("msg.confirm_email_notice"),
                 password_reset=False,
                 account_deleted=False,
             )
@@ -362,18 +443,15 @@ def login():
         try:
             teacher_id = get_or_create_teacher_id(user)
         except psycopg2.Error:
-            return apology(
-                "You are authenticated, but your teacher profile is unavailable. Try again later.",
-                503,
-            )
+            return apology(i18n.t("msg.profile_unavailable"), 503)
         if teacher_id is None:
-            return apology("Supabase did not return a usable teacher profile.", 502)
+            return apology(i18n.t("supabase.profile_unusable"), 502)
 
         session.clear()
         session["user_id"] = teacher_id
 
         # Redirect user to home page
-        flash("Successfully logged in.")
+        flash(i18n.t("msg.logged_in_flash"))
         return redirect("/")
 
     return render_template(
@@ -390,7 +468,7 @@ def logout():
     session.clear()
 
     # Redirect user to login form
-    flash(f"Success !")
+    flash(i18n.t("msg.logout_flash"))
     return redirect("/")
 
 
@@ -408,7 +486,7 @@ def profile():
     teacher = get_signed_in_teacher()
     if teacher is None:
         session.clear()
-        return apology("Your profile could not be found. Please sign in again.", 404)
+        return apology(i18n.t("msg.profile_not_found"), 404)
     return render_template("profile.html", teacher=teacher)
 
 
@@ -418,7 +496,7 @@ def reset_password():
     teacher = get_signed_in_teacher()
     if teacher is None:
         session.clear()
-        return apology("Your profile could not be found. Please sign in again.", 404)
+        return apology(i18n.t("msg.profile_not_found"), 404)
 
     app_base_url = app.config["APP_BASE_URL"]
     if not app_base_url:
@@ -436,7 +514,7 @@ def reset_password():
     except SupabaseAuthError as error:
         return auth_error_response(error, "password_reset")
 
-    flash("If this account is eligible, Supabase will email a password reset link.")
+    flash(i18n.t("msg.reset_email_sent"))
     return redirect("/profile")
 
 
@@ -445,16 +523,21 @@ def complete_password_reset():
     if request.method == "GET":
         token_hash = request.args.get("token_hash", "").strip()
         if request.args.get("type") != "recovery" or not token_hash or len(token_hash) > 1024:
-            return apology("This password reset link is invalid or expired. Request a new one.", 400)
+            return apology(i18n.t("msg.reset_invalid_link"), 400)
         return render_template("password_reset.html", token_hash=token_hash)
 
     token_hash = request.form.get("token_hash", "").strip()
     password = request.form.get("password") or ""
     confirmation = request.form.get("confirmation") or ""
     if not token_hash or len(token_hash) > 1024:
-        return apology("This password reset link is invalid or expired. Request a new one.", 400)
+        return apology(i18n.t("msg.reset_invalid_link"), 400)
     if not password or password != confirmation:
-        flash("Enter matching new passwords.")
+        flash(i18n.t("msg.reset_matching"))
+        return render_template("password_reset.html", token_hash=token_hash), 400
+
+    password_error = _password_error_message(password)
+    if password_error:
+        flash(password_error)
         return render_template("password_reset.html", token_hash=token_hash), 400
 
     try:
@@ -483,7 +566,7 @@ def delete_account():
     teacher = get_signed_in_teacher()
     if teacher is None:
         session.clear()
-        return apology("Your profile could not be found. Please sign in again.", 404)
+        return apology(i18n.t("msg.profile_not_found"), 404)
 
     try:
         supabase_user_id = str(uuid.UUID(str(teacher["supabase_user_id"])))
