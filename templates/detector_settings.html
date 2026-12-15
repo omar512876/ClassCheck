@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}Your detectors{% endblock %}
 
@@ -46,10 +47,6 @@
             {% endfor %}
         </section>
     {% else %}
-        <section class="empty-state">
-            <h2>No custom detectors yet</h2>
-            <p class="muted">You can save up to {{ max_detectors }} APIs. They are never called by Quick check unless you select them.</p>
-            <a class="button" href="{{ url_for('detector_settings.create') }}">Add your first detector</a>
-        </section>
+        {{ empty_state("No custom detectors yet", "You can save up to " ~ max_detectors ~ " APIs. They are never called by Quick check unless you select them.", action_url=url_for('detector_settings.create'), action_label="Add your first detector") }}
     {% endif %}
 {% endblock %}

@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "_components.html" import band_pill %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}Assignments{% endblock %}
 
@@ -38,10 +39,6 @@
             </table>
         </div></div>
     {% else %}
-        <section class="empty-state" aria-labelledby="empty-assignments-title">
-            <h2 id="empty-assignments-title">No assignments yet</h2>
-            <p class="muted">Create one, choose the classrooms, then photograph each student's work.</p>
-            <a class="button" href="{{ url_for('assignments.new') }}">Create your first assignment</a>
-        </section>
+        {{ empty_state("No assignments yet", "Create one, choose the classrooms, then photograph each student's work.", action_url=url_for('assignments.new'), action_label="Create your first assignment") }}
     {% endif %}
 {% endblock %}

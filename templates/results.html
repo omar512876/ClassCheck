@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "_components.html" import verdict, detector_rows, how_to_read %}
+{% from "_mascot.html" import mascot %}
 
 {% block title %}Result{% endblock %}
 
@@ -16,6 +17,18 @@
     {% if custom_results %}
         {{ detector_rows(custom_results, "Your detectors", "your-detectors-title") }}
     {% endif %}
+
+    {% set all_results = (results or []) + (custom_results or []) %}
+    {% set has_detector_error = (all_results | selectattr('error') | list) | length > 0 %}
+    {% set word_count = (summary or {}).get('words') %}
+    {% set is_short_text = word_count is not none and word_count < 20 %}
+    {% if is_short_text or has_detector_error %}
+        <section class="card mascot-note" aria-labelledby="checky-note-title">
+            {{ mascot('caution', 110) }}
+            <p id="checky-note-title">{% if is_short_text %}Checky needs a bit more text to be useful.{% else %}Checky could not read one of the detectors this time, so treat these scores with extra care.{% endif %}</p>
+        </section>
+    {% endif %}
+
     {{ how_to_read() }}
 
     <div class="page-actions">

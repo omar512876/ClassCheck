@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import mascot %}
 
 {% block title %}Quick check{% endblock %}
 
@@ -8,7 +9,7 @@
         <p class="lead">Paste any passage you want to verify. It is not tied to a classroom or student, and nothing you paste is saved.</p>
     </div>
 
-    <form action="{{ url_for('analyze') }}" method="post" class="form-paper analyze-form">
+    <form action="{{ url_for('analyze') }}" method="post" class="form-paper analyze-form" data-thinking="thinking-status">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
             <label for="input_text">Text to check</label>
@@ -31,5 +32,9 @@
             </fieldset>
         {% endif %}
         <button class="button" type="submit">Check text</button>
+        <div id="thinking-status" class="thinking-status" role="status" aria-live="polite" hidden>
+            {{ mascot('thinking', 120) }}
+            <p>Checky is reading the text...</p>
+        </div>
     </form>
 {% endblock %}

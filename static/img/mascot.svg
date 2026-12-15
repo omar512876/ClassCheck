@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="t">
+  <title id="t">Checky, the ClassCheck mascot</title>
+  <g transform="translate(14 14) scale(1.35)" stroke-linejoin="round" stroke-linecap="round">
+    <!-- feet + legs -->
+    <path fill="none" stroke="#332F2A" stroke-width="4" d="M50 107V118M78 108V118"/>
+    <ellipse cx="46" cy="120" rx="9" ry="4.5" fill="#332F2A"/><ellipse cx="82" cy="120" rx="9" ry="4.5" fill="#332F2A"/>
+    <!-- shadow + body -->
+    <path transform="translate(5 5)" fill="#332F2A" d="M64 42C50 31 23 37 24 67C25 93 44 114 58 109C62 108 66 108 70 109C84 114 104 93 104 67C105 37 78 31 64 42Z"/>
+    <path fill="#D86B4E" stroke="#332F2A" stroke-width="3.5" d="M64 42C50 31 23 37 24 67C25 93 44 114 58 109C62 108 66 108 70 109C84 114 104 93 104 67C105 37 78 31 64 42Z"/>
+    <path fill="none" stroke="#332F2A" stroke-opacity=".25" stroke-width="2.2" d="M90 62C96 72 95 86 88 97M96 60C102 70 101 82 95 91"/>
+    <path fill="none" stroke="#FFF8E8" stroke-opacity=".8" stroke-width="3.5" d="M32 56C34 49 39 45 45 43"/>
+    <!-- stem + leaf -->
+    <path fill="none" stroke="#332F2A" stroke-width="4.5" d="M64 42C63 32 65 24 71 17"/>
+    <path fill="#FFF8E8" stroke="#332F2A" stroke-width="3" d="M70 25C79 12 95 11 100 17C94 28 80 31 70 25Z"/>
+    <path fill="none" stroke="#332F2A" stroke-width="2.2" d="M73 24C82 20 90 18 96 17"/>
+    <!-- left arm (waving) -->
+    <path fill="none" stroke="#332F2A" stroke-width="4" d="M25 76C14 74 8 66 9 56"/>
+    <circle cx="9" cy="53" r="5" fill="#FFF8E8" stroke="#332F2A" stroke-width="3"/>
+    <!-- right arm + magnifier -->
+    <path fill="none" stroke="#332F2A" stroke-width="4" d="M103 78C111 82 115 88 114 94"/>
+    <path fill="none" stroke="#332F2A" stroke-width="6" d="M118 104L128 116"/>
+    <circle cx="113" cy="98" r="12" fill="#FFF8E8" stroke="#332F2A" stroke-width="3.5"/>
+    <path fill="none" stroke="#D86B4E" stroke-width="4.5" d="M106 98C109 101 111 103 113 106C115 101 118 97 121 93"/>
+    <circle cx="114" cy="96" r="5.5" fill="none"/>
+    <!-- face -->
+    <circle cx="37" cy="77" r="5.5" fill="#f6a08f" opacity=".65"/><circle cx="91" cy="77" r="5.5" fill="#f6a08f" opacity=".65"/>
+    <ellipse cx="47" cy="63" rx="7" ry="8" fill="#FFF8E8" stroke="#332F2A" stroke-width="3"/>
+    <ellipse cx="81" cy="63" rx="7" ry="8" fill="#FFF8E8" stroke="#332F2A" stroke-width="3"/>
+    <circle cx="47" cy="64" r="3.6" fill="#332F2A"/><circle cx="81" cy="64" r="3.6" fill="#332F2A"/>
+    <circle cx="48.2" cy="62.8" r="1.1" fill="#FFF8E8"/><circle cx="82.2" cy="62.8" r="1.1" fill="#FFF8E8"/>
+    
+    <path fill="none" stroke="#332F2A" stroke-width="3.5" d="M52 82C58 92 70 92 76 82"/>
+    
+  </g>
+</svg>
