@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import mascot %}
 
 {% block title %}{{ t('errors.title', code=code) }}{% endblock %}
 
@@ -8,6 +9,7 @@
     <section class="error-card" role="alert">
         <p class="apology-code">{{ code }}</p>
         <div class="error-paper">
+            {{ mascot('caution', 140) }}
             <h1 class="page-title">{{ t('errors.heading') }}</h1>
             <p class="lead">{{ message }}</p>
             <a class="button" href="{{ url_for('dashboard') }}">{{ t('common.return_to_classrooms') }}</a>

@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}{{ t('detectors_list.title') }}{% endblock %}
 
@@ -46,10 +47,6 @@
             {% endfor %}
         </section>
     {% else %}
-        <section class="empty-state">
-            <h2>{{ t('detectors_list.empty_title') }}</h2>
-            <p class="muted">{{ t('detectors_list.empty_message', max=max_detectors) }}</p>
-            <a class="button" href="{{ url_for('detector_settings.create') }}">{{ t('detectors_list.empty_action') }}</a>
-        </section>
+        {{ empty_state(t('detectors_list.empty_title'), t('detectors_list.empty_message', max=max_detectors), action_url=url_for('detector_settings.create'), action_label=t('detectors_list.empty_action')) }}
     {% endif %}
 {% endblock %}

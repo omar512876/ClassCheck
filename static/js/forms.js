@@ -70,4 +70,12 @@
     });
     updateButton();
   });
+
+  // Forms marked data-thinking="element-id" reveal a loading note on submit.
+  document.querySelectorAll("form[data-thinking]").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      var el = document.getElementById(form.dataset.thinking);
+      if (el) el.hidden = false;
+    });
+  });
 })();

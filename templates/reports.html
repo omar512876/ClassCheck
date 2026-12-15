@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}{{ t('reports_index.title') }} · {{ classroom.name }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
@@ -147,17 +148,9 @@
         {% endif %}
         <noscript><p class="muted">{{ t('reports.noscript') }}</p></noscript>
     {% elif report['items'] %}
-        <div class="empty-state">
-            <h2>{{ t('reports.empty_assignments_title') }}</h2>
-            <p class="muted">{{ t('reports.empty_assignments_message') }}</p>
-            <a class="button" href="{{ url_for('assignments.new') }}">{{ t('reports.empty_assignments_action') }}</a>
-        </div>
+        {{ empty_state(t('reports.empty_assignments_title'), t('reports.empty_assignments_message'), action_url=url_for('assignments.new'), action_label=t('reports.empty_assignments_action')) }}
     {% else %}
-        <div class="empty-state">
-            <h2>{{ t('reports.empty_students_title') }}</h2>
-            <p class="muted">{{ t('reports.empty_students_message', name=classroom.name) }}</p>
-            <a class="button" href="{{ url_for('add_students', classroom_id=classroom.id) }}">{{ t('reports.empty_students_action') }}</a>
-        </div>
+        {{ empty_state(t('reports.empty_students_title'), t('reports.empty_students_message', name=classroom.name), action_url=url_for('add_students', classroom_id=classroom.id), action_label=t('reports.empty_students_action')) }}
     {% endif %}
 
     <aside class="report-drawer" id="report-drawer" role="dialog" aria-modal="false"

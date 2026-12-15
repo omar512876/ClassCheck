@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}{{ t('assignment_new.title') }}{% endblock %}
 
@@ -10,11 +11,7 @@
     </div>
 
     {% if not classrooms %}
-        <section class="empty-state">
-            <h2>{{ t('assignment_new.no_classrooms_title') }}</h2>
-            <p class="muted">{{ t('assignment_new.no_classrooms_message') }}</p>
-            <a class="button" href="{{ url_for('add_classroom') }}">{{ t('assignment_new.add_classroom') }}</a>
-        </section>
+        {{ empty_state(t('assignment_new.no_classrooms_title'), t('assignment_new.no_classrooms_message'), action_url=url_for('add_classroom'), action_label=t('assignment_new.add_classroom')) }}
     {% else %}
         <form action="{{ url_for('assignments.new') }}" method="post" class="form-paper">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

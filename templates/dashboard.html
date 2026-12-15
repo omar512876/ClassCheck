@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import mascot, empty_state %}
 
 {% block title %}{{ t('dashboard.title') }}{% endblock %}
 
@@ -15,6 +16,7 @@
     </div>
 
     {% if classrooms %}
+        <div class="mascot-wrap">{{ mascot('happy', 120) }}</div>
         <div class="table-paper">
             <div class="table-scroll">
                 <table class="classroom-table">
@@ -42,10 +44,6 @@
             </div>
         </div>
     {% else %}
-        <section class="empty-state" aria-labelledby="empty-classrooms-title">
-            <h2 id="empty-classrooms-title">{{ t('dashboard.empty_title') }}</h2>
-            <p class="muted">{{ t('dashboard.empty_message') }}</p>
-            <a class="button" href="{{ url_for('add_classroom') }}">{{ t('dashboard.empty_action') }}</a>
-        </section>
+        {{ empty_state(t('dashboard.empty_title'), t('dashboard.empty_message'), action_url=url_for('add_classroom'), action_label=t('dashboard.empty_action')) }}
     {% endif %}
 {% endblock %}

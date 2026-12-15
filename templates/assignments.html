@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "_components.html" import band_pill %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}{{ t('assignments.title') }}{% endblock %}
 
@@ -38,10 +39,6 @@
             </table>
         </div></div>
     {% else %}
-        <section class="empty-state" aria-labelledby="empty-assignments-title">
-            <h2 id="empty-assignments-title">{{ t('assignments.empty_title') }}</h2>
-            <p class="muted">{{ t('assignments.empty_message') }}</p>
-            <a class="button" href="{{ url_for('assignments.new') }}">{{ t('assignments.empty_action') }}</a>
-        </section>
+        {{ empty_state(t('assignments.empty_title'), t('assignments.empty_message'), action_url=url_for('assignments.new'), action_label=t('assignments.empty_action')) }}
     {% endif %}
 {% endblock %}

@@ -1,3 +1,5 @@
+<p align="center"><img src="static/img/logo.svg" width="320" alt="ClassCheck"></p>
+
 # ClassCheck
 
 ## Description

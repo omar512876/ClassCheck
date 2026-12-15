@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
 
 {% block title %}{{ t('reports_index.title') }}{% endblock %}
 {% block main_width %}site-main--wide{% endblock %}
@@ -49,10 +50,6 @@
             </div>
         </div>
     {% else %}
-        <div class="empty-state">
-            <h2>{{ t('reports_index.empty_title') }}</h2>
-            <p class="muted">{{ t('reports_index.empty_message') }}</p>
-            <a class="button" href="{{ url_for('add_classroom') }}">{{ t('reports_index.empty_action') }}</a>
-        </div>
+        {{ empty_state(t('reports_index.empty_title'), t('reports_index.empty_message'), action_url=url_for('add_classroom'), action_label=t('reports_index.empty_action')) }}
     {% endif %}
 {% endblock %}

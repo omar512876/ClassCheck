@@ -371,7 +371,8 @@ class CaptureTests(Base):
         self.assertIn("Second page", html)
         self.assertIn("Review and correct the complete transcript", html)
         self.assertIn("First page\n\nSecond page", html)
-        self.assertNotIn("<img", html)
+        # No student-work image previews in the page body (the site brand logo is in the header).
+        self.assertNotIn("<img", html.split("<main", 1)[1].split("</main>", 1)[0])
 
     def test_page_can_be_replaced_without_storing_the_uploaded_image(self):
         db = FakeDB(
@@ -743,7 +744,8 @@ class ReportTests(Base):
         self.assertIn("Quiz 1", html)
         self.assertIn("Some text.", html)
         self.assertNotIn("/pages/1/image", html)
-        self.assertNotIn("<img", html)
+        # No student-work image previews in the page body (the site brand logo is in the header).
+        self.assertNotIn("<img", html.split("<main", 1)[1].split("</main>", 1)[0])
 
     def test_student_report_separates_custom_results_and_keeps_saved_host(self):
         sub = dict(SUB, status="analyzed", band="high", overall_score=80, confidence="moderate",
