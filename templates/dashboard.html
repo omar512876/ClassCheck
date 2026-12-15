@@ -6,17 +6,17 @@
 {% block main %}
     <div class="page-heading page-heading--row">
         <div>
-            <h1 class="page-title">{{ t('dashboard.title') }}</h1>
-            <p class="lead">{{ t('dashboard.lead') }}</p>
+            <h1 class="page-title rise" style="--i:0"><span class="hl">{{ t('dashboard.title') }}</span></h1>
+            <p class="lead rise" style="--i:1">{{ t('dashboard.lead') }}</p>
         </div>
-        <div class="heading-actions">
+        <div class="heading-actions rise" style="--i:2">
             <a class="button button--secondary" href="{{ url_for('assignments.new') }}">{{ t('dashboard.new_assignment') }}</a>
             <a class="button" href="{{ url_for('add_classroom') }}">{{ t('dashboard.add_classroom') }}</a>
         </div>
     </div>
 
     {% if classrooms %}
-        <div class="mascot-wrap">{{ mascot('happy', 120) }}</div>
+        <div class="mascot-wrap">{{ mascot('happy', 180, idle=True, eager=True) }}</div>
         <div class="table-paper">
             <div class="table-scroll">
                 <table class="classroom-table">
@@ -30,7 +30,7 @@
                     </thead>
                     <tbody>
                         {% for c in classrooms %}
-                            <tr>
+                            <tr{% if loop.index0 < 6 %} data-reveal style="--i:{{ loop.index0 }}"{% endif %}>
                                 <th scope="row">{{ c.name }}</th>
                                 <td data-label="{{ t('dashboard.col_year') }}">{{ c.school_year or "-" }}</td>
                                 <td data-label="{{ t('dashboard.col_students') }}"><a href="{{ url_for('classroom_detail', classroom_id=c.id) }}" aria-label="{{ t('dashboard.view_students', name=c.name) }}"><span class="count-badge">{{ c.student_count }}</span></a></td>

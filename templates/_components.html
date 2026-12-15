@@ -22,7 +22,7 @@
     {% set level = 'low' if value < 35 else ('mid' if value < 65 else 'high') %}
     <div class="score-bar" role="img" aria-label="{{ label }}: {{ value|round|int }} out of 100">
         <div class="score-bar-track">
-            <div class="score-bar-fill score-bar-fill--{{ level }}" style="width: {{ value|round(1) }}%"></div>
+            <div class="score-bar-fill meter__fill score-bar-fill--{{ level }}" style="--v: {{ (value / 100) | round(3) }}"></div>
         </div>
         <div class="score-bar-scale" aria-hidden="true">
             <span>{{ t('scorebar.few') }}</span><span>{{ t('scorebar.mixed') }}</span><span>{{ t('scorebar.strong') }}</span>
@@ -32,11 +32,11 @@
 
 {% macro verdict(summary) %}
     {% if summary.average is not none %}
-        <section class="card verdict verdict--{{ summary.band }}" aria-labelledby="verdict-title">
+        <section class="card verdict verdict--{{ summary.band }}" aria-labelledby="verdict-title" data-reveal style="--i:0">
             <p class="verdict-eyebrow">{{ t('verdict.eyebrow') }}</p>
             <h2 id="verdict-title" class="verdict-title">{{ summary.headline }}</h2>
             <p class="verdict-score">
-                <span class="verdict-number">{{ summary.average|round|int }}</span>
+                <span class="verdict-number" data-count="{{ summary.average|round|int }}">{{ summary.average|round|int }}</span>
                 <span class="verdict-of">{{ t('verdict.of_100') }}</span>
             </p>
             {{ score_bar(summary.average, t('verdict.ai_likeness')) }}
@@ -57,7 +57,7 @@
             {% endif %}
         </section>
     {% else %}
-        <section class="card verdict" aria-labelledby="verdict-title">
+        <section class="card verdict" aria-labelledby="verdict-title" data-reveal style="--i:0">
             <h2 id="verdict-title" class="verdict-title">{{ t('verdict.no_result_title') }}</h2>
             <p class="muted">{{ t('verdict.no_result_text') }}</p>
         </section>
@@ -70,12 +70,12 @@
         <h2 id="{{ section_id }}" class="section-title">{{ title }}</h2>
         <div class="detector-list">
             {% for r in results %}
-                <article class="card detector-row">
+                <article class="card detector-row"{% if loop.index0 < 6 %} data-reveal style="--i:{{ loop.index0 + 1 }}"{% endif %}>
                     <div class="detector-head">
                         <h3 class="card-title">{{ r.name }}</h3>
                         {% if not r.error and r.score is not none %}
                             {% set value = r.score|float %}
-                            <p class="score {{ 'low' if value < 35 else ('mid' if value < 65 else 'high') }}">{{ value|round|int }}<span class="score-unit">/100</span></p>
+                            <p class="score {{ 'low' if value < 35 else ('mid' if value < 65 else 'high') }}"><span data-count="{{ value|round|int }}">{{ value|round|int }}</span><span class="score-unit">/100</span></p>
                         {% endif %}
                     </div>
                     {% if r.source and r.source.startswith('Your API:') %}<p class="muted">{{ r.source }}</p>{% endif %}
@@ -93,7 +93,7 @@
 {% endmacro %}
 
 {% macro how_to_read() %}
-    <details class="card how-to-read">
+    <details class="card how-to-read" data-reveal style="--i:6">
         <summary>{{ t('how_to_read.summary') }}</summary>
         <ul>
             <li>{{ t('how_to_read.b1') }}</li>

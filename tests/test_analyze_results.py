@@ -55,7 +55,7 @@ class AnalyzeResultsTests(unittest.TestCase):
         )
 
         self.assertIn("Mixed signals", html)
-        self.assertIn('<span class="verdict-number">50</span>', html)
+        self.assertIn('<span class="verdict-number" data-count="50">50</span>', html)
         self.assertIn("Only 2 of 3 detectors produced a score", html)
         self.assertIn("Low confidence", html)
         self.assertIn("Unavailable: unavailable", html)
@@ -139,10 +139,10 @@ class AnalyzeResultsTests(unittest.TestCase):
 
         html = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn('<span class="verdict-number">40</span>', html)
+        self.assertIn('<span class="verdict-number" data-count="40">40</span>', html)
         self.assertIn("Your detectors", html)
         self.assertIn("Your API: detector.example", html)
-        self.assertIn(">99<span class=\"score-unit\">/100</span>", html)
+        self.assertIn('data-count="99">99</span><span class="score-unit">/100</span>', html)
         custom.safe_analyze.assert_called_once_with("text to analyze")
 
     def test_custom_score_is_used_only_when_no_builtin_score_exists(self):
@@ -173,7 +173,7 @@ class AnalyzeResultsTests(unittest.TestCase):
                 "input_text": "text to analyze", "csrf_token": csrf, "custom_detector_ids": "8",
             })
 
-        self.assertIn('<span class="verdict-number">72</span>', response.get_data(as_text=True))
+        self.assertIn('<span class="verdict-number" data-count="72">72</span>', response.get_data(as_text=True))
 
     def test_custom_failure_does_not_break_builtin_results(self):
         row = {
@@ -205,7 +205,7 @@ class AnalyzeResultsTests(unittest.TestCase):
 
         html = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn('<span class="verdict-number">55</span>', html)
+        self.assertIn('<span class="verdict-number" data-count="55">55</span>', html)
         self.assertIn("Unavailable: timed out", html)
 
     def test_unowned_or_disabled_custom_detector_cannot_be_selected(self):

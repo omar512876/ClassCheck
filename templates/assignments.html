@@ -25,7 +25,7 @@
                 </tr></thead>
                 <tbody>
                 {% for a in assignments %}
-                    <tr>
+                    <tr{% if loop.index0 < 6 %} data-reveal style="--i:{{ loop.index0 }}"{% endif %}>
                         <th scope="row">{{ a.title }}</th>
                         <td data-label="Created">{{ a.created_at.strftime('%d %b %Y') }}</td>
                         <td data-label="Analyzed"><span class="count-badge">{{ a.analyzed }} / {{ a.in_scope }}</span></td>

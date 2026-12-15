@@ -27,7 +27,7 @@
                     </thead>
                     <tbody>
                         {% for s in students %}
-                            <tr>
+                            <tr{% if loop.index0 < 6 %} data-reveal style="--i:{{ loop.index0 }}"{% endif %}>
                                 <th scope="row">{{ s.name }}</th>
                                 <td class="table-action">
                                     <a class="button button--small button--secondary" href="{{ url_for('reports.class_page', classroom_id=classroom.id) }}?open=student-{{ s.id }}">{{ t('classroom_detail.view_report') }}</a>

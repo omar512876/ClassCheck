@@ -23,7 +23,7 @@
     {% set word_count = (summary or {}).get('words') %}
     {% set is_short_text = word_count is not none and word_count < 20 %}
     {% if is_short_text or has_detector_error %}
-        <section class="card mascot-note" aria-labelledby="checky-note-title">
+        <section class="card mascot-note" aria-labelledby="checky-note-title" data-reveal style="--i:3">
             {{ mascot('caution', 110) }}
             <p id="checky-note-title">{% if is_short_text %}{{ t('results.caution_short') }}{% else %}{{ t('results.caution_error') }}{% endif %}</p>
         </section>
