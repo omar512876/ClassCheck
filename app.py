@@ -101,6 +101,38 @@ def inject_language():
     return {"current_lang": lang, "is_rtl": i18n.is_rtl(lang)}
 
 
+# Appearance preferences (font + color palette), stored in cookies like the
+# language. "default" is always the original ClassCheck look; the other
+# values are applied via data-font / data-palette in layout.html + styles.css.
+APPEARANCE_PALETTES = ("default", "ocean", "forest", "grape")
+APPEARANCE_FONTS = ("default", "serif", "sans", "readable")
+APPEARANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+
+
+def _appearance_choice(param, allowed):
+    requested = request.args.get(param)
+    if requested in allowed:
+        return requested
+    from_cookie = request.cookies.get(f"classcheck_{param}")
+    return from_cookie if from_cookie in allowed else "default"
+
+
+@app.before_request
+def select_appearance():
+    g.palette = _appearance_choice("palette", APPEARANCE_PALETTES)
+    g.font = _appearance_choice("font", APPEARANCE_FONTS)
+
+
+@app.context_processor
+def inject_appearance():
+    return {
+        "current_palette": getattr(g, "palette", "default"),
+        "current_font": getattr(g, "font", "default"),
+        "appearance_palettes": APPEARANCE_PALETTES,
+        "appearance_fonts": APPEARANCE_FONTS,
+    }
+
+
 # t must be a Jinja global (not only a context processor) so macros imported
 # from other templates, e.g. _components.html, can call it. i18n.t resolves
 # the language per request via flask.g, so a static global is safe.
@@ -543,6 +575,34 @@ def profile():
         session.clear()
         return apology(i18n.t("msg.profile_not_found"), 404)
     return render_template("profile.html", teacher=teacher)
+
+
+@app.post("/profile/appearance")
+@login_required
+def appearance():
+    teacher = get_signed_in_teacher()
+    if teacher is None:
+        session.clear()
+        return apology(i18n.t("msg.profile_not_found"), 404)
+
+    palette = (request.form.get("palette") or "default").strip()
+    if palette not in APPEARANCE_PALETTES:
+        palette = "default"
+    font = (request.form.get("font") or "default").strip()
+    if font not in APPEARANCE_FONTS:
+        font = "default"
+
+    flash(i18n.t("profile.appearance_saved"))
+    response = redirect("/profile")
+    response.set_cookie(
+        "classcheck_palette", palette,
+        max_age=APPEARANCE_COOKIE_MAX_AGE, path="/", samesite="Lax",
+    )
+    response.set_cookie(
+        "classcheck_font", font,
+        max_age=APPEARANCE_COOKIE_MAX_AGE, path="/", samesite="Lax",
+    )
+    return response
 
 
 @app.route("/profile/password-reset", methods=["POST"])

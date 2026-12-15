@@ -237,6 +237,80 @@ class ProfileRouteTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertEqual(session["user_id"], 17)
 
+    def test_profile_shows_appearance_options_with_current_default(self):
+        with patch.object(project_app, "query", return_value=[self.teacher]):
+            response = self.client.get("/profile")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        # Original look: no data attributes, and Default is the checked option.
+        self.assertNotIn("data-palette=", html)
+        self.assertNotIn("data-font=", html)
+        self.assertIn('name="font" value="default" checked', html)
+        self.assertIn('name="palette" value="default" checked', html)
+        for value in ("serif", "sans", "readable"):
+            self.assertIn(f'name="font" value="{value}"', html)
+        for value in ("ocean", "forest", "grape"):
+            self.assertIn(f'name="palette" value="{value}"', html)
+
+    def test_appearance_requires_login_and_csrf(self):
+        anonymous = project_app.app.test_client()
+        login_page = anonymous.get("/login").get_data(as_text=True)
+        token = re.search(
+            r'type="hidden" name="csrf_token" value="([^"]+)"', login_page
+        ).group(1)
+        response = anonymous.post(
+            "/profile/appearance",
+            data={"csrf_token": token, "palette": "ocean", "font": "serif"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/login")
+
+        self.csrf_token()  # establish a session CSRF token first
+        response = self.client.post(
+            "/profile/appearance", data={"palette": "ocean", "font": "serif"}
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_appearance_saves_cookies_and_applies_on_profile(self):
+        token = self.csrf_token()
+        with patch.object(project_app, "query", return_value=[self.teacher]):
+            response = self.client.post(
+                "/profile/appearance",
+                data={"csrf_token": token, "palette": "ocean", "font": "serif"},
+            )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/profile")
+        cookies = "; ".join(response.headers.getlist("Set-Cookie"))
+        self.assertIn("classcheck_palette=ocean", cookies)
+        self.assertIn("classcheck_font=serif", cookies)
+
+        with patch.object(project_app, "query", return_value=[self.teacher]):
+            response = self.client.get("/profile")
+        html = response.get_data(as_text=True)
+        self.assertIn('data-palette="ocean"', html)
+        self.assertIn('data-font="serif"', html)
+        self.assertIn('name="palette" value="ocean" checked', html)
+        self.assertIn('name="font" value="serif" checked', html)
+        self.assertIn("Appearance saved.", html)
+
+    def test_appearance_invalid_values_fall_back_to_default(self):
+        token = self.csrf_token()
+        with patch.object(project_app, "query", return_value=[self.teacher]):
+            response = self.client.post(
+                "/profile/appearance",
+                data={"csrf_token": token, "palette": "hacked", "font": "hacked"},
+            )
+        self.assertEqual(response.status_code, 302)
+        cookies = "; ".join(response.headers.getlist("Set-Cookie"))
+        self.assertIn("classcheck_palette=default", cookies)
+        self.assertIn("classcheck_font=default", cookies)
+
+        with patch.object(project_app, "query", return_value=[self.teacher]):
+            response = self.client.get("/profile")
+        html = response.get_data(as_text=True)
+        self.assertNotIn("data-palette=", html)
+        self.assertNotIn("data-font=", html)
+
 
 if __name__ == "__main__":
     unittest.main()

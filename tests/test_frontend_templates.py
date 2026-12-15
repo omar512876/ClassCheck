@@ -25,6 +25,7 @@ for endpoint, rule in (
     ("logout", "/logout"),
     ("profile", "/profile"),
     ("reset_password", "/profile/password-reset"),
+    ("appearance", "/profile/appearance"),
     ("complete_password_reset", "/password-reset"),
     ("delete_account", "/profile/delete"),
     ("analyze", "/analyze"),
@@ -124,9 +125,14 @@ class FrontendTemplateTests(unittest.TestCase):
         self.assertIn("teacher@example.com", html)
         self.assertIn('action="/profile/password-reset"', html)
         self.assertIn('action="/profile/delete"', html)
+        self.assertIn('action="/profile/appearance"', html)
+        self.assertIn('name="font" value="default" checked', html)
+        self.assertIn('name="palette" value="default" checked', html)
+        self.assertIn('name="palette" value="ocean"', html)
+        self.assertIn('name="font" value="serif"', html)
         self.assertIn('name="confirm_delete"', html)
         self.assertIn('action="/logout" method="post"', html)
-        self.assertEqual(html.count('name="csrf_token"'), 3)
+        self.assertEqual(html.count('name="csrf_token"'), 4)
 
     def test_signed_in_navigation_has_account_and_detector_links_without_logout_form(self):
         with app.test_request_context("/"):
