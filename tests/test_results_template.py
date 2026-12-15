@@ -63,7 +63,7 @@ class ResultsTemplateTests(unittest.TestCase):
         html = self.render(results=results, summary=summary())
 
         self.assertIn("Strong AI-like signals", html)
-        self.assertIn('<span class="verdict-number">75</span>', html)
+        self.assertIn('<span class="verdict-number" data-count="75">75</span>', html)
         self.assertIn("Moderate confidence", html)
         self.assertIn("Explains A.", html)
         self.assertIn("Unavailable: text too short", html)

@@ -16,18 +16,18 @@
     <div class="site-frame paper-grain">
         <header class="site-header">
             <div class="site-header-inner">
-                <a class="brand" href="{{ url_for('dashboard') }}"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt=""><span class="brand__name">ClassCheck</span></a>
+                <a class="brand" href="{{ url_for('dashboard') }}"><img class="brand__mark" src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt=""><span class="brand__name">ClassCheck</span></a>
                 <nav class="site-nav" aria-label="{{ t('nav.primary_aria') }}">
                     {% if session.get("user_id") %}
-                        <a href="{{ url_for('dashboard') }}">{{ t('nav.classrooms') }}</a>
-                        <a href="{{ url_for('assignments.index') }}">{{ t('nav.assignments') }}</a>
-                        <a href="{{ url_for('reports.index') }}">{{ t('nav.reports') }}</a>
-                        <a href="{{ url_for('analyze') }}">{{ t('nav.quick_check') }}</a>
-                        <a href="{{ url_for('detector_settings.index') }}">{{ t('nav.detectors') }}</a>
-                        <a href="{{ url_for('profile') }}">{{ t('nav.account') }}</a>
+                        <a href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' %} aria-current="page"{% endif %}>{{ t('nav.classrooms') }}</a>
+                        <a href="{{ url_for('assignments.index') }}"{% if request.endpoint == 'assignments.index' %} aria-current="page"{% endif %}>{{ t('nav.assignments') }}</a>
+                        <a href="{{ url_for('reports.index') }}"{% if request.endpoint == 'reports.index' %} aria-current="page"{% endif %}>{{ t('nav.reports') }}</a>
+                        <a href="{{ url_for('analyze') }}"{% if request.endpoint == 'analyze' %} aria-current="page"{% endif %}>{{ t('nav.quick_check') }}</a>
+                        <a href="{{ url_for('detector_settings.index') }}"{% if request.endpoint == 'detector_settings.index' %} aria-current="page"{% endif %}>{{ t('nav.detectors') }}</a>
+                        <a href="{{ url_for('profile') }}"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}>{{ t('nav.account') }}</a>
                     {% else %}
-                        <a href="{{ url_for('login') }}">{{ t('nav.login') }}</a>
-                        <a href="{{ url_for('register') }}">{{ t('nav.register') }}</a>
+                        <a href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>{{ t('nav.login') }}</a>
+                        <a href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} aria-current="page"{% endif %}>{{ t('nav.register') }}</a>
                     {% endif %}
                 </nav>
             </div>
@@ -36,7 +36,7 @@
         <main class="site-main {% block main_width %}{% endblock %}">
             <div class="flash-stack">
                 {% for message in get_flashed_messages() %}
-                    <p class="notice" role="status">{{ message }}</p>
+                    <p class="notice rise" style="--i:0" role="status">{{ message }}</p>
                 {% endfor %}
             </div>
             {% block main %}{% endblock %}
@@ -50,5 +50,6 @@
     </div>
     <script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
     {% block scripts %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
 </body>
 </html>

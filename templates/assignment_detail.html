@@ -42,14 +42,14 @@
                 </a>
             {% endif %}
             {% if ready %}
-                <form action="{{ url_for('assignments.analyze_all', assignment_id=assignment.id) }}" method="post" data-thinking="assignment-thinking-status">
+                <form action="{{ url_for('assignments.analyze_all', assignment_id=assignment.id) }}" method="post" data-loading>
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="button {{ 'button--secondary' if next_pending else '' }}" type="submit">{{ t('assignment_detail.analyze_one', count=ready) if ready == 1 else t('assignment_detail.analyze_many', count=ready) }}</button>
                 </form>
             {% endif %}
         </div>
         {% if ready %}<p class="field-hint">Analysis can take a few seconds per student. Keep this tab open.</p>
-        <div id="assignment-thinking-status" class="thinking-status" role="status" aria-live="polite" hidden>
+        <div id="loading" class="thinking-status" role="status" aria-live="polite" hidden>
             {{ mascot('thinking', 120) }}
             <p>{{ t('analyze.thinking') }}</p>
         </div>{% endif %}

@@ -7,7 +7,7 @@
 
 {% block main %}
     <div class="page-heading">
-        {{ mascot('happy', 120) }}
+        {{ mascot('happy', 110) }}
         <h1 class="page-title">{{ t('auth.login_title') }}</h1>
     </div>
 
@@ -21,7 +21,7 @@
         <p class="notice" role="status">{{ t('auth.account_deleted_notice') }}</p>
     {% endif %}
 
-    <form action="{{ url_for('login') }}" method="post" class="form-paper">
+    <form action="{{ url_for('login') }}" method="post" class="form-paper rise" style="--i:0">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
             <label for="email">{{ t('auth.email') }}</label>

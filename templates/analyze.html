@@ -9,7 +9,7 @@
         <p class="lead">{{ t('analyze.lead') }}</p>
     </div>
 
-    <form action="{{ url_for('analyze') }}" method="post" class="form-paper analyze-form" data-thinking="thinking-status">
+    <form action="{{ url_for('analyze') }}" method="post" class="form-paper analyze-form" data-loading>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
             <label for="input_text">{{ t('analyze.text_label') }}</label>
@@ -32,9 +32,10 @@
             </fieldset>
         {% endif %}
         <button class="button" type="submit">{{ t('analyze.button') }}</button>
-        <div id="thinking-status" class="thinking-status" role="status" aria-live="polite" hidden>
-            {{ mascot('thinking', 120) }}
-            <p>{{ t('analyze.thinking') }}</p>
-        </div>
     </form>
+
+    <div id="loading" class="empty-state" role="status" aria-live="polite" hidden>
+        {{ mascot("thinking", 110) }}
+        <p>{{ t('analyze.thinking') }}</p>
+    </div>
 {% endblock %}

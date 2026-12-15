@@ -7,11 +7,11 @@
 
 {% block main %}
     <div class="page-heading">
-        {{ mascot('happy', 120) }}
+        {{ mascot('happy', 110) }}
         <h1 class="page-title">{{ t('auth.register_title') }}</h1>
     </div>
 
-    <form action="{{ url_for('register') }}" method="post" class="form-paper">
+    <form action="{{ url_for('register') }}" method="post" class="form-paper rise" style="--i:0">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
             <label for="username">{{ t('auth.username') }}</label>

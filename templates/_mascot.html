@@ -1,16 +1,20 @@
 {# Reusable mascot + empty-state macros. Import with:
    {% from "_mascot.html" import mascot, empty_state %} #}
 
-{% macro mascot(pose="happy", size=160, alt="") -%}
+{% macro mascot(pose="happy", size=160, alt="", idle=False, eager=False) -%}
     {%- set files = {
         "happy": "mascot.svg",
         "thinking": "mascot-thinking.svg",
         "caution": "mascot-caution.svg"
     } -%}
-    <img class="mascot mascot--{{ pose }}"
-         src="{{ url_for('static', filename='img/' ~ files.get(pose, 'mascot.svg')) }}"
-         width="{{ size }}" height="{{ size }}"
-         alt="{{ alt }}"{% if not alt %} aria-hidden="true"{% endif %}>
+    <span class="mascot-wrap">
+        <img class="mascot mascot--{{ pose }}"
+             src="{{ url_for('static', filename='img/' ~ files.get(pose, 'mascot.svg')) }}"
+             width="{{ size }}" height="{{ size }}"
+             loading="{{ 'eager' if eager else 'lazy' }}" decoding="async"
+             {% if idle %}data-idle{% endif %}
+             alt="{{ alt }}"{% if not alt %} aria-hidden="true"{% endif %}>
+    </span>
 {%- endmacro %}
 
 {% macro empty_state(title, message, pose="happy", action_url=None, action_label=None) -%}
