@@ -6,10 +6,25 @@
 
 {% block main %}
     <a class="back-link" href="{{ url_for('assignments.detail', assignment_id=assignment.id) }}">{{ t('report.back_to', title=assignment.title) }}</a>
-    <div class="page-heading">
-        <h1 class="page-title">{{ t('report.title', title=assignment.title) }}</h1>
-        <p class="lead">{{ t('report.lead') }}</p>
+
+    <div class="report-hero">
+        <div class="report-hero-main">
+            <p class="report-kicker">{{ t('report.kicker') }}</p>
+            <h1 class="page-title">{{ assignment.title }}</h1>
+            <p class="lead">{{ t('report.lead') }}</p>
+        </div>
+        <div class="report-poster" role="group" aria-label="{{ t('report.poster_aria') }}">
+            <div class="report-poster-num">{{ stats.high }}</div>
+            <div class="report-poster-label">
+                {{ t('report.poster_label_one') if stats.high == 1 else t('report.poster_label_other') }}
+            </div>
+        </div>
     </div>
+
+    <p class="report-note" role="note">
+        <strong>{{ t('report.note_strong') }}</strong>
+        {{ t('report.note_text') }}
+    </p>
 
     {% if stats.not_done %}
         <p class="notice" role="status">

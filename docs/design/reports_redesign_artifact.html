@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ClassCheck · Reports Redesign (Design Artifact)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Kalam:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #FFF8E8;
+            --surface: #FFFCF4;
+            --surface-card: #FFFFFF;
+            --ink: #332F2A;
+            --muted: #70685E;
+            --line: #F1E6CF;
+            --line-strong: #DCCEB2;
+            --primary: #D86B4E;
+            --primary-hover: #B84E35;
+            --band-low: #789779;
+            --band-low-bg: #E4EEDF;
+            --band-mid: #AD741E;
+            --band-mid-bg: #F6E7C4;
+            --band-high: #B94D43;
+            --band-high-bg: #F2D3CD;
+            --band-missing-bg: #EFE9DD;
+            --accent-yellow: #E9BD52;
+            --radius-hand: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            --radius-box: 12px;
+            --font-body: "Patrick Hand", system-ui, sans-serif;
+            --font-display: "Kalam", cursive;
+            --font-sans: "Familjen Grotesk", system-ui, sans-serif;
+            --shadow-hard: 4px 4px 0 var(--ink);
+            --shadow-soft: 4px 4px 0 #F1E6CF;
+            --shadow-sm: 2px 2px 0 var(--ink);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 1.1rem;
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(rgba(112, 104, 94, 0.07) 1px, transparent 1px),
+                repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(241, 230, 207, 0.35) 31px, rgba(241, 230, 207, 0.35) 32px);
+            background-size: 24px 24px, 100% 32px;
+        }
+        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+        a { color: inherit; }
+
+        /* Preview chrome (artifact wrapper) */
+        .preview-header {
+            background: #2E2A26;
+            color: #FFF8E8;
+            padding: 0.65rem 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-family: var(--font-sans);
+            font-size: 0.88rem;
+            position: sticky;
+            top: 0;
+            z-index: 120;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+        }
+        .preview-left { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+        .preview-badge {
+            display: inline-flex;
+            align-items: center;
+            background: var(--primary);
+            color: #fff;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            white-space: nowrap;
+        }
+        .preview-title { font-weight: 700; font-size: 0.95rem; }
+        .preview-note { color: #D5CABC; font-size: 0.78rem; }
+        .view-modes {
+            display: inline-flex;
+            gap: 0.3rem;
+            background: rgba(255,255,255,0.1);
+            padding: 0.25rem;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+        .view-btn {
+            background: transparent;
+            border: 0;
+            color: #FFF8E8;
+            padding: 0.45rem 0.8rem;
+            border-radius: 6px;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            min-height: 38px;
+        }
+        .view-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .view-btn svg { flex-shrink: 0; }
+
+        /* Scope bar */
+        .scope-bar {
+            background: var(--surface);
+            border-bottom: 2px solid var(--ink);
+            padding: 0.7rem 1rem;
+            position: sticky;
+            top: 58px;
+            z-index: 110;
+        }
+        .scope-nav {
+            display: flex;
+            gap: 0.5rem;
+            max-width: 72rem;
+            margin: 0 auto;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding-bottom: 2px;
+        }
+        .scope-nav::-webkit-scrollbar { display: none; }
+        .scope-tab {
+            padding: 0.55rem 1rem;
+            border: 2px solid var(--ink);
+            border-radius: 20px 6px 18px 5px / 6px 18px 5px 20px;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+            min-height: 44px;
+        }
+        .scope-tab:hover { background: #F4EAD6; transform: translateY(-1px); }
+        .scope-tab.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px);
+        }
+        .scope-tab:focus-visible, .view-btn:focus-visible, .pill-btn:focus-visible, .toggle-btn:focus-visible,
+        .student-strip-card:focus-visible, .submission-card:focus-visible, .history-row-card:focus-visible,
+        .matrix-select:focus-visible, .back-link:focus-visible {
+            outline: 3px solid #2B7A78;
+            outline-offset: 2px;
+        }
+
+        /* Stage / viewport */
+        .stage-wrapper {
+            display: flex;
+            justify-content: center;
+            padding: 1.5rem 1rem 3rem;
+        }
+        .viewport-frame {
+            width: 100%;
+            max-width: 72rem;
+            min-width: 0;
+        }
+        .stage-wrapper.mobile-sim { padding: 1rem 0.75rem 2rem; }
+        .stage-wrapper.mobile-sim .viewport-frame {
+            max-width: 420px;
+            background: var(--bg);
+            border: 3px solid var(--ink);
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(51, 47, 42, 0.22), 6px 6px 0 var(--ink);
+            overflow: hidden;
+            padding: 0.9rem 0.85rem 1.5rem;
+            position: relative;
+        }
+        .stage-wrapper.mobile-sim .viewport-frame::before {
+            content: "";
+            display: block;
+            width: 112px;
+            height: 16px;
+            background: var(--ink);
+            border-radius: 0 0 10px 10px;
+            margin: -0.9rem auto 1rem;
+        }
+
+        /* Views */
+        .view-content { display: none; animation: fadeIn 0.22s ease-out; }
+        .view-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Typography */
+        h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink); line-height: 1.15; }
+        .hero-banner {
+            margin-bottom: 1.4rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .hero-title-group { flex: 1 1 20rem; min-width: 0; }
+        .hero-title-group h1 {
+            font-size: clamp(1.9rem, 4.5vw, 2.85rem);
+            display: inline-block;
+            position: relative;
+            padding-bottom: 0.2rem;
+        }
+        .hero-title-group h1::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--accent-yellow);
+            border-radius: 50%;
+            transform: rotate(-1deg);
+        }
+        .hero-lead { color: var(--muted); font-size: 1.1rem; margin-top: 0.65rem; max-width: 42rem; }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 0.5rem;
+            color: var(--muted);
+            font-size: 0.98rem;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .back-link:hover { color: var(--ink); }
+
+        /* Poster metric */
+        .poster-metric-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-hand);
+            padding: 0.9rem 1.2rem;
+            box-shadow: var(--shadow-hard);
+            max-width: 25rem;
+            min-width: min(100%, 18rem);
+        }
+        .giant-num {
+            font-family: var(--font-display);
+            font-size: clamp(2.8rem, 6vw, 4rem);
+            color: var(--primary);
+            line-height: 0.9;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .giant-label { font-size: 1.05rem; line-height: 1.3; color: var(--ink); font-weight: 600; }
+
+        /* Controls */
+        .controls-shelf {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: 16px;
+            box-shadow: var(--shadow-soft);
+            padding: 0.8rem 0.9rem;
+            margin-bottom: 1.1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .pill-cluster { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+        .pill-btn {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            padding: 0.4rem 0.85rem;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--ink);
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #F1E6CF;
+            transition: all 0.12s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-height: 42px;
+        }
+        .pill-btn:hover { background: var(--bg); transform: translateY(-1px); }
+        .pill-btn.active { background: var(--ink); color: #FFF8E8; box-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
+        .pill-counter {
+            background: rgba(51,47,42,0.08);
+            color: inherit;
+            border-radius: 999px;
+            padding: 0.05rem 0.45rem;
+            font-size: 0.8rem;
+            font-family: var(--font-sans);
+            font-weight: 700;
+            line-height: 1.4;
+        }
+        .pill-btn.active .pill-counter { background: rgba(255,255,255,0.25); color: #fff; }
+        .controls-right { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .view-toggles {
+            display: flex;
+            gap: 0.25rem;
+            background: var(--bg);
+            border: 2px solid var(--ink);
+            border-radius: 10px;
+            padding: 0.2rem;
+        }
+        .toggle-btn {
+            background: transparent;
+            border: 0;
+            padding: 0.45rem 0.75rem;
+            border-radius: 6px;
+            font-family: var(--font-body);
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--muted);
+            cursor: pointer;
+            min-height: 40px;
+        }
+        .toggle-btn.active { background: var(--ink); color: #FFF8E8; }
+
+        /* Legend */
+        .tactile-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem 1rem;
+            margin-bottom: 1.1rem;
+            padding: 0 0.2rem;
+            font-size: 0.95rem;
+            color: var(--muted);
+        }
+        .legend-chip { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .swatch-band {
+            width: 1.35rem; height: 1rem; background: #FFE89E;
+            border: 1.5px dashed #C9A84B; border-radius: 4px; flex-shrink: 0;
+        }
+        .swatch-symbol {
+            width: 1.2rem; height: 1.2rem; display: inline-flex; align-items: center; justify-content: center;
+            border: 1.5px solid var(--ink); font-size: 0.72rem; font-weight: 700; flex-shrink: 0;
+        }
+        .swatch-circle { border-radius: 50%; background: var(--band-low-bg); }
+        .swatch-square { border-radius: 4px; background: var(--band-mid-bg); }
+        .swatch-diamond { border-radius: 3px; transform: rotate(45deg); width: 1rem; height: 1rem; background: var(--band-high-bg); }
+
+        /* Cards */
+        .cards-stream-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        .student-strip-card {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-hand);
+            box-shadow: var(--shadow-hard);
+            padding: 1rem 1.05rem;
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-width: 0;
+            text-align: left;
+        }
+        .student-strip-card:hover { transform: translateY(-3px); box-shadow: 6px 7px 0 var(--ink); }
+        .student-strip-card.selected { outline: 3px solid var(--primary); outline-offset: 3px; }
+        .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; gap: 0.5rem; }
+        .card-student-name { font-size: 1.3rem; font-weight: 700; line-height: 1.15; }
+        .badge-stepped-out {
+            background: #FFEAA7;
+            border: 1.5px solid #7D5A00;
+            border-radius: 999px;
+            padding: 0.15rem 0.6rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #6A4A00;
+            white-space: nowrap;
+            box-shadow: 1px 1px 0 rgba(51,47,42,0.2);
+            flex-shrink: 0;
+        }
+        .strip-canvas-wrap {
+            background: #FCF8EE;
+            border: 1.5px solid var(--line-strong);
+            border-radius: 10px;
+            padding: 0.35rem 0.2rem 0.1rem;
+            margin: 0.55rem 0 0.7rem;
+            height: 132px;
+            overflow: hidden;
+        }
+        .strip-svg { width: 100%; height: 100%; display: block; }
+        .strip-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: -0.2rem;
+            margin-bottom: 0.35rem;
+            padding: 0 0.2rem;
+        }
+        .card-footer-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 0.75rem;
+            border-top: 1px dashed var(--line-strong);
+            padding-top: 0.55rem;
+            font-size: 0.98rem;
+        }
+        .usual-tag { color: var(--muted); }
+        .latest-tag { font-weight: 700; white-space: nowrap; }
+        .latest-tag.low { color: #4E6A4E; }
+        .latest-tag.mid { color: #8A5C12; }
+        .latest-tag.high { color: var(--band-high); }
+
+        /* Table */
+        .table-view-container {
+            display: none;
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: 18px;
+            box-shadow: var(--shadow-hard);
+            overflow: auto;
+            margin-bottom: 1.2rem;
+        }
+        .table-view-container.active { display: block; }
+        .responsive-matrix { width: 100%; border-collapse: collapse; font-size: 0.98rem; min-width: 680px; }
+        .responsive-matrix th, .responsive-matrix td {
+            padding: 0.7rem 0.75rem;
+            border-bottom: 1.5px dashed var(--line-strong);
+            border-right: 1px solid #ECE2CD;
+            text-align: left;
+            vertical-align: middle;
+        }
+        .responsive-matrix th:last-child, .responsive-matrix td:last-child { border-right: 0; }
+        .responsive-matrix thead th {
+            background: #F8EED9;
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            color: var(--ink);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-bottom: 2px solid var(--ink);
+        }
+        .responsive-matrix tbody th {
+            font-family: var(--font-display);
+            font-size: 1.08rem;
+            background: var(--surface);
+            position: sticky;
+            left: 0;
+            z-index: 1;
+        }
+        .responsive-matrix tbody tr:hover th,
+        .responsive-matrix tbody tr:hover td { background: #FFF9EC; }
+        .responsive-matrix tbody tr.is-selected th,
+        .responsive-matrix tbody tr.is-selected td { background: #FFF1E8; }
+        .matrix-select {
+            width: 100%;
+            text-align: left;
+            padding: 0.25rem 0;
+            font-family: var(--font-display);
+            font-size: 1.08rem;
+            font-weight: 700;
+            text-decoration: underline;
+            text-decoration-color: transparent;
+        }
+        .matrix-select:hover { text-decoration-color: var(--primary); color: var(--primary-hover); }
+        .matrix-cell-bubble {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.32rem 0.6rem;
+            border: 1.5px solid var(--ink);
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            box-shadow: 1px 1px 0 rgba(51,47,42,0.15);
+            white-space: nowrap;
+        }
+        .bubble-low { background: var(--band-low-bg); }
+        .bubble-mid { background: var(--band-mid-bg); }
+        .bubble-high { background: var(--band-high-bg); }
+        .table-empty { padding: 1rem; color: var(--muted); text-align: center; }
+
+        /* Inspector */
+        .inspection-panel {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-hand);
+            box-shadow: var(--shadow-hard);
+            padding: 1.2rem 1.2rem 1.1rem;
+            margin-top: 1.4rem;
+        }
+        .inspection-panel h3 {
+            font-size: 1.45rem;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .inspect-sub { color: var(--muted); font-size: 0.98rem; margin-bottom: 0.8rem; }
+        .inspect-kicker { font-family: var(--font-sans); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+        .detector-bars-group { display: grid; gap: 0.75rem; margin-top: 0.8rem; }
+        .detector-row {
+            display: grid;
+            grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 52px;
+            gap: 0.75rem;
+            align-items: center;
+            font-family: var(--font-sans);
+            font-size: 0.92rem;
+        }
+        .detector-row > span { overflow-wrap: anywhere; }
+        .det-track {
+            background: #EFE9DD;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            height: 1.2rem;
+            overflow: hidden;
+            min-width: 0;
+        }
+        .det-fill { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1); background: var(--primary); }
+        .det-fill.safe { background: var(--band-low); }
+        .det-fill.mid { background: var(--band-mid); }
+        .det-fill.alert { background: var(--band-high); }
+        .detector-row strong { text-align: right; font-size: 0.95rem; }
+        .inspect-note { margin-top: 0.9rem; color: var(--muted); font-size: 0.96rem; }
+        .disclaimer-reminder {
+            margin-top: 1rem;
+            padding: 0.75rem 0.9rem;
+            background: #FDF4E1;
+            border: 2px dashed #C89B3A;
+            border-radius: 10px;
+            font-size: 0.93rem;
+            color: #5C4A28;
+        }
+        .panel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+        .action-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0.55rem 0.9rem; min-height: 42px;
+            border: 2px solid var(--ink); border-radius: 10px;
+            background: var(--surface-card); box-shadow: 2px 2px 0 #F1E6CF;
+            font-family: var(--font-body); font-size: 0.98rem; font-weight: 700;
+        }
+        .action-btn:hover { background: #FFF7EA; transform: translateY(-1px); }
+        .action-btn.primary { background: var(--primary); color: #fff; box-shadow: 2px 2px 0 var(--ink); }
+        .action-btn.primary:hover { background: var(--primary-hover); }
+
+        /* Assignment */
+        .assignment-breakdown-card {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-hand);
+            box-shadow: var(--shadow-hard);
+            padding: 1.2rem;
+            margin-bottom: 1.4rem;
+        }
+        .dist-stack-visual {
+            display: flex;
+            min-height: 2.6rem;
+            border: 2px solid var(--ink);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 1rem 0 0.75rem;
+            box-shadow: var(--shadow-sm);
+            background: #EFE9DD;
+        }
+        .dist-stack-slice {
+            display: flex; align-items: center; justify-content: center;
+            padding: 0.35rem 0.4rem;
+            font-family: var(--font-sans); font-weight: 700; font-size: 0.9rem;
+            color: var(--ink); min-width: 0; text-align: center; line-height: 1.2;
+        }
+        .slice-high { background: var(--band-high-bg); border-right: 2px solid var(--ink); }
+        .slice-mid { background: var(--band-mid-bg); border-right: 2px solid var(--ink); }
+        .slice-low { background: var(--band-low-bg); }
+        .dist-stack-slice span { overflow: hidden; text-overflow: ellipsis; }
+        .student-submission-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 0.9rem;
+            margin-top: 1rem;
+        }
+        .submission-card {
+            background: #FFF;
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-box);
+            padding: 0.9rem 1rem;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            text-align: left;
+            min-width: 0;
+        }
+        .submission-card:hover { transform: translateY(-2px); box-shadow: 4px 4px 0 var(--ink); }
+        .submission-card.selected { outline: 3px solid var(--primary); outline-offset: 2px; }
+        .submission-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
+        .submission-student-name { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.15; }
+        .score-pill-badge {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            padding: 0.2rem 0.6rem; border: 1.5px solid var(--ink); border-radius: 999px;
+            font-weight: 700; font-size: 0.88rem; white-space: nowrap; flex-shrink: 0;
+        }
+        .card-meta { font-size: 0.93rem; color: var(--muted); }
+        .card-note { font-size: 0.93rem; color: var(--muted); }
+        .card-note.warn { color: #8A4B12; font-weight: 700; }
+
+        /* Student */
+        .student-profile-header {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-hand);
+            box-shadow: var(--shadow-hard);
+            padding: 1.2rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .student-avatar-cluster { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+        .avatar-circle {
+            width: 3.4rem; height: 3.4rem; border: 2px solid var(--ink); border-radius: 50%;
+            background: #FFEAA7; display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-display); font-size: 1.45rem; font-weight: 700;
+            box-shadow: 2px 2px 0 var(--ink); flex-shrink: 0;
+        }
+        .student-profile-header h1 { font-size: clamp(1.8rem, 4vw, 2.3rem); line-height: 1.1; }
+        .student-picker {
+            display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;
+            margin-top: 0.9rem; color: var(--muted); font-size: 0.96rem;
+        }
+        .student-picker select {
+            padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px;
+            background: #fff; color: var(--ink); font: inherit; min-height: 42px; max-width: 100%;
+        }
+        .journey-chart-card, .history-card {
+            background: var(--surface);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-hand);
+            box-shadow: var(--shadow-hard);
+            padding: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+        .journey-header { display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem; }
+        .journey-svg-wrap {
+            width: 100%;
+            background: #FCF8EE;
+            border: 2px solid var(--line-strong);
+            border-radius: 12px;
+            padding: 0.5rem;
+            overflow-x: auto;
+        }
+        .journey-svg { width: 100%; min-width: 520px; height: 220px; display: block; }
+        .assignment-history-list { display: grid; gap: 0.65rem; margin-top: 0.8rem; }
+        .history-row-card {
+            background: #FFF;
+            border: 1.5px solid var(--ink);
+            border-radius: 10px;
+            padding: 0.8rem 0.9rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.7rem;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #F1E6CF;
+            transition: all 0.12s ease;
+            text-align: left;
+            width: 100%;
+        }
+        .history-row-card:hover { background: #FFFBF0; box-shadow: 3px 3px 0 var(--ink); transform: translateY(-1px); }
+        .history-row-card.selected { outline: 3px solid var(--primary); outline-offset: 2px; }
+        .history-main { min-width: 0; flex: 1 1 16rem; }
+        .history-main strong { display: block; font-size: 1.02rem; line-height: 1.3; }
+        .history-meta { font-size: 0.9rem; color: var(--muted); margin-top: 0.15rem; }
+        .history-right { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end; }
+
+        .foot-note {
+            margin-top: 1.4rem;
+            padding: 0.85rem 1rem;
+            background: rgba(255,252,244,0.8);
+            border: 1.5px dashed #CDBF9D;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+        .foot-note strong { color: var(--ink); }
+
+        /* Mobile-sim container overrides (so the phone preview works on desktop) */
+        .stage-wrapper.mobile-sim .hero-banner { flex-direction: column; align-items: stretch; }
+        .stage-wrapper.mobile-sim .poster-metric-box { max-width: 100%; }
+        .stage-wrapper.mobile-sim .cards-stream-grid { grid-template-columns: 1fr; }
+        .stage-wrapper.mobile-sim .controls-shelf { flex-direction: column; align-items: stretch; }
+        .stage-wrapper.mobile-sim .controls-right { justify-content: space-between; }
+        .stage-wrapper.mobile-sim .detector-row { grid-template-columns: 1fr; gap: 0.25rem; }
+        .stage-wrapper.mobile-sim .detector-row strong { text-align: left; }
+        .stage-wrapper.mobile-sim .student-submission-cards { grid-template-columns: 1fr; }
+        .stage-wrapper.mobile-sim .dist-stack-visual { flex-direction: column; min-height: auto; }
+        .stage-wrapper.mobile-sim .dist-stack-slice { border-right: 0; border-bottom: 2px solid var(--ink); justify-content: flex-start; padding: 0.55rem 0.75rem; }
+        .stage-wrapper.mobile-sim .dist-stack-slice:last-child { border-bottom: 0; }
+        .stage-wrapper.mobile-sim .submission-card-header { flex-direction: column; align-items: flex-start; }
+        .stage-wrapper.mobile-sim .history-row-card { flex-direction: column; align-items: flex-start; }
+        .stage-wrapper.mobile-sim .history-right { justify-content: flex-start; }
+        .stage-wrapper.mobile-sim .responsive-matrix { min-width: 0; }
+        .stage-wrapper.mobile-sim .responsive-matrix thead { display: none; }
+        .stage-wrapper.mobile-sim .responsive-matrix,
+        .stage-wrapper.mobile-sim .responsive-matrix tbody,
+        .stage-wrapper.mobile-sim .responsive-matrix tr,
+        .stage-wrapper.mobile-sim .responsive-matrix th,
+        .stage-wrapper.mobile-sim .responsive-matrix td { display: block; width: 100%; }
+        .stage-wrapper.mobile-sim .responsive-matrix tr {
+            margin: 0.7rem; border: 2px solid var(--ink); border-radius: 12px;
+            background: #fff; overflow: hidden; box-shadow: 2px 2px 0 #F1E6CF;
+        }
+        .stage-wrapper.mobile-sim .responsive-matrix tbody th {
+            position: static; border-right: 0; border-bottom: 1px dashed var(--line-strong);
+            background: #F8EED9;
+        }
+        .stage-wrapper.mobile-sim .responsive-matrix td {
+            display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+            border-right: 0; padding: 0.65rem 0.75rem;
+        }
+        .stage-wrapper.mobile-sim .responsive-matrix td::before {
+            content: attr(data-label); font-family: var(--font-sans); font-weight: 700;
+            color: var(--muted); font-size: 0.82rem; flex-shrink: 0;
+        }
+        .stage-wrapper.mobile-sim .table-view-container { overflow: visible; border: 0; box-shadow: none; background: transparent; }
+        .stage-wrapper.mobile-sim .journey-svg { min-width: 480px; }
+        .stage-wrapper.mobile-sim .scope-bar { top: 58px; }
+
+        /* Real responsive */
+        @media (max-width: 760px) {
+            .hero-banner { flex-direction: column; align-items: stretch; }
+            .poster-metric-box { max-width: 100%; }
+            .controls-shelf { flex-direction: column; align-items: stretch; }
+            .controls-right { justify-content: space-between; }
+            .cards-stream-grid { grid-template-columns: 1fr; }
+            .detector-row { grid-template-columns: 1fr; gap: 0.25rem; }
+            .detector-row strong { text-align: left; }
+            .student-submission-cards { grid-template-columns: 1fr; }
+            .dist-stack-visual { flex-direction: column; min-height: auto; }
+            .dist-stack-slice { border-right: 0; border-bottom: 2px solid var(--ink); justify-content: flex-start; padding: 0.55rem 0.75rem; }
+            .dist-stack-slice:last-child { border-bottom: 0; }
+            .submission-card-header { flex-direction: column; align-items: flex-start; }
+            .history-row-card { flex-direction: column; align-items: flex-start; }
+            .history-right { justify-content: flex-start; }
+            .responsive-matrix { min-width: 0; }
+            .responsive-matrix thead { display: none; }
+            .responsive-matrix, .responsive-matrix tbody, .responsive-matrix tr, .responsive-matrix th, .responsive-matrix td { display: block; width: 100%; }
+            .responsive-matrix tr { margin: 0.7rem; border: 2px solid var(--ink); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 2px 2px 0 #F1E6CF; }
+            .responsive-matrix tbody th { position: static; border-right: 0; border-bottom: 1px dashed var(--line-strong); background: #F8EED9; }
+            .responsive-matrix td { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; border-right: 0; padding: 0.65rem 0.75rem; }
+            .responsive-matrix td::before { content: attr(data-label); font-family: var(--font-sans); font-weight: 700; color: var(--muted); font-size: 0.82rem; flex-shrink: 0; }
+            .table-view-container { overflow: visible; border: 0; box-shadow: none; background: transparent; }
+            .preview-header { position: static; }
+            .scope-bar { top: 0; }
+        }
+        @media (max-width: 420px) {
+            .scope-tab { font-size: 0.98rem; padding: 0.5rem 0.85rem; }
+            .preview-title { font-size: 0.88rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="preview-header">
+        <div class="preview-left">
+            <span class="preview-badge">Design preview</span>
+            <span class="preview-title">ClassCheck Reports</span>
+        </div>
+        <div class="view-modes" aria-label="Preview device">
+            <button class="view-btn active" id="btn-desktop" type="button" onclick="setDeviceMode('desktop')" aria-pressed="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                Desktop
+            </button>
+            <button class="view-btn" id="btn-mobile" type="button" onclick="setDeviceMode('mobile')" aria-pressed="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                Phone
+            </button>
+        </div>
+    </header>
+
+    <nav class="scope-bar" aria-label="Report scope">
+        <div class="scope-nav">
+            <button class="scope-tab active" type="button" data-scope="class" onclick="switchScope('class', this)">Per class</button>
+            <button class="scope-tab" type="button" data-scope="assignment" onclick="switchScope('assignment', this)">Per assignment</button>
+            <button class="scope-tab" type="button" data-scope="student" onclick="switchScope('student', this)">Per student</button>
+        </div>
+    </nav>
+
+    <main class="stage-wrapper" id="stage-wrapper">
+        <div class="viewport-frame">
+<section id="view-class" class="view-content active" aria-labelledby="class-title">
+                <div class="hero-banner">
+                    <div class="hero-title-group">
+                        <p class="inspect-kicker">Class report</p>
+                        <h1 id="class-title">Classroom 4B</h1>
+                        <p class="hero-lead">Each line shows one student's writing over time. The shaded band is that student's own usual range, so you can spot a change from their pattern, not just a high score.</p>
+                    </div>
+                    <div class="poster-metric-box" aria-label="Summary">
+                        <div class="giant-num">2</div>
+                        <div class="giant-label">students stepped outside their usual range on the latest assignment</div>
+                    </div>
+                </div>
+
+                <div class="controls-shelf">
+                    <div class="pill-cluster" aria-label="Filters">
+                        <button class="pill-btn active" type="button" data-filter="all" aria-pressed="true" onclick="filterCards('all', this)">All <span class="pill-counter" id="count-all">6</span></button>
+                        <button class="pill-btn" type="button" data-filter="stepped" aria-pressed="false" onclick="filterCards('stepped', this)">Stepped out <span class="pill-counter" id="count-stepped">2</span></button>
+                        <button class="pill-btn" type="button" data-filter="disagree" aria-pressed="false" onclick="filterCards('disagree', this)">Detectors disagree <span class="pill-counter" id="count-disagree">1</span></button>
+                    </div>
+                    <div class="controls-right">
+                        <div class="pill-cluster" aria-label="Sort">
+                            <button class="pill-btn" type="button" data-sort="name" aria-pressed="false" onclick="sortCards('name', this)">A to Z</button>
+                            <button class="pill-btn active" type="button" data-sort="change" aria-pressed="true" onclick="sortCards('change', this)">Biggest change</button>
+                        </div>
+                        <div class="view-toggles" aria-label="Layout">
+                            <button class="toggle-btn active" id="btn-strips" type="button" aria-pressed="true" onclick="setClassLayout('strips')">Strips</button>
+                            <button class="toggle-btn" id="btn-table" type="button" aria-pressed="false" onclick="setClassLayout('table')">Table</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tactile-legend" aria-label="Legend">
+                    <span class="legend-chip"><span class="swatch-band" aria-hidden="true"></span><span>usual range</span></span>
+                    <span class="legend-chip"><span class="swatch-symbol swatch-circle" aria-hidden="true">○</span>Low</span>
+                    <span class="legend-chip"><span class="swatch-symbol swatch-square" aria-hidden="true">□</span>Mid</span>
+                    <span class="legend-chip"><span class="swatch-symbol swatch-diamond" aria-hidden="true"></span>High</span>
+                    <span class="legend-chip"><strong aria-hidden="true">!</strong><span>detectors disagree</span></span>
+                    <span class="legend-chip"><span class="muted">1 = Essay 1, 2 = Summary, 3 = Reflection, 4 = Essay 2</span></span>
+                </div>
+
+                <div class="cards-stream-grid" id="class-cards-grid">
+<button type="button" class="student-strip-card" data-student="youssef" data-stepped="true" data-disagree="true" data-change="38" data-name="Youssef Karray" onclick="selectClassStudent('youssef')">
+                        <div>
+                            <div class="card-top-row">
+                                <h3 class="card-student-name">Youssef Karray</h3>
+                                <span class="badge-stepped-out">Outside usual range</span>
+                            </div>
+                            <div class="strip-canvas-wrap">
+                                <svg class="strip-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Youssef scores across 4 assignments. Usual range around mid 50s. Latest jumps to 93.">
+                                    <line x1="20" y1="100" x2="300" y2="100" stroke="#DCCEB2" stroke-width="1"/>
+                                    <text x="20" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand">0</text>
+                                    <text x="150" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="middle">50</text>
+                                    <text x="300" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="end">100</text>
+                                    <rect x="146" y="8" width="42" height="86" rx="8" fill="#FFECA8" fill-opacity="0.72" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                                    <path d="M 156 18 L 162 40 L 173 62 L 271 84" fill="none" stroke="#332F2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+                                    <g transform="translate(156,18)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">1</text></g>
+                                    <g transform="translate(162,40)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">2</text></g>
+                                    <g transform="translate(173,62)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">3</text><circle cx="10" cy="-8" r="6" fill="#332F2A"/><text x="10" y="-5" text-anchor="middle" font-size="8" fill="#FFF" font-weight="700">!</text></g>
+                                    <g transform="translate(271,84)"><polygon points="0,-12 12,0 0,12 -12,0" fill="#F2D3CD" stroke="#B94D43" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700" fill="#8F2E28">4</text></g>
+                                </svg>
+                            </div>
+                            <div class="strip-meta"><span>earlier</span><span>latest</span></div>
+                        </div>
+                        <div class="card-footer-stats">
+                            <span class="usual-tag">Usual range <strong>50–60%</strong></span>
+                            <span class="latest-tag high">Latest 93% · High</span>
+                        </div>
+                    </button>
+<button type="button" class="student-strip-card" data-student="nour" data-stepped="true" data-disagree="false" data-change="51" data-name="Nour Gharbi" onclick="selectClassStudent('nour')">
+                        <div>
+                            <div class="card-top-row">
+                                <h3 class="card-student-name">Nour Gharbi</h3>
+                                <span class="badge-stepped-out">Outside usual range</span>
+                            </div>
+                            <div class="strip-canvas-wrap">
+                                <svg class="strip-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Nour scores low across first three assignments then jumps to 73 on Essay 2.">
+                                    <line x1="20" y1="100" x2="300" y2="100" stroke="#DCCEB2" stroke-width="1"/>
+                                    <text x="20" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand">0</text>
+                                    <text x="150" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="middle">50</text>
+                                    <text x="300" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="end">100</text>
+                                    <rect x="62" y="8" width="45" height="86" rx="8" fill="#FFECA8" fill-opacity="0.72" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                                    <path d="M 70 18 L 87 40 L 90 62 L 214 84" fill="none" stroke="#332F2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+                                    <g transform="translate(70,18)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">1</text></g>
+                                    <g transform="translate(87,40)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">2</text></g>
+                                    <g transform="translate(90,62)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">3</text></g>
+                                    <g transform="translate(214,84)"><polygon points="0,-12 12,0 0,12 -12,0" fill="#F2D3CD" stroke="#B94D43" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700" fill="#8F2E28">4</text></g>
+                                </svg>
+                            </div>
+                            <div class="strip-meta"><span>earlier</span><span>latest</span></div>
+                        </div>
+                        <div class="card-footer-stats">
+                            <span class="usual-tag">Usual range <strong>15–30%</strong></span>
+                            <span class="latest-tag high">Latest 73% · High</span>
+                        </div>
+                    </button>
+<button type="button" class="student-strip-card" data-student="mehdi" data-stepped="false" data-disagree="false" data-change="11" data-name="Mehdi Jlassi" onclick="selectClassStudent('mehdi')">
+                        <div>
+                            <div class="card-top-row">
+                                <h3 class="card-student-name">Mehdi Jlassi</h3>
+                            </div>
+                            <div class="strip-canvas-wrap">
+                                <svg class="strip-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mehdi usually scores high and stays in that range.">
+                                    <line x1="20" y1="100" x2="300" y2="100" stroke="#DCCEB2" stroke-width="1"/>
+                                    <text x="20" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand">0</text>
+                                    <text x="150" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="middle">50</text>
+                                    <text x="300" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="end">100</text>
+                                    <rect x="188" y="8" width="70" height="86" rx="8" fill="#FFECA8" fill-opacity="0.72" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                                    <path d="M 213 18 L 224 40 L 168 62 L 235 84" fill="none" stroke="#332F2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+                                    <g transform="translate(213,18)"><polygon points="0,-11 11,0 0,11 -11,0" fill="#F2D3CD" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">1</text></g>
+                                    <g transform="translate(224,40)"><polygon points="0,-11 11,0 0,11 -11,0" fill="#F2D3CD" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">2</text></g>
+                                    <g transform="translate(168,62)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">3</text></g>
+                                    <g transform="translate(235,84)"><polygon points="0,-12 12,0 0,12 -12,0" fill="#F2D3CD" stroke="#B94D43" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700" fill="#8F2E28">4</text></g>
+                                </svg>
+                            </div>
+                            <div class="strip-meta"><span>earlier</span><span>latest</span></div>
+                        </div>
+                        <div class="card-footer-stats">
+                            <span class="usual-tag">Usual range <strong>60–80%</strong></span>
+                            <span class="latest-tag high">Latest 80% · High</span>
+                        </div>
+                    </button>
+<button type="button" class="student-strip-card" data-student="lina" data-stepped="false" data-disagree="false" data-change="5" data-name="Lina Hammami" onclick="selectClassStudent('lina')">
+                        <div>
+                            <div class="card-top-row">
+                                <h3 class="card-student-name">Lina Hammami</h3>
+                            </div>
+                            <div class="strip-canvas-wrap">
+                                <svg class="strip-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Lina stays near her usual mid range.">
+                                    <line x1="20" y1="100" x2="300" y2="100" stroke="#DCCEB2" stroke-width="1"/>
+                                    <text x="20" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand">0</text>
+                                    <text x="150" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="middle">50</text>
+                                    <text x="300" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="end">100</text>
+                                    <rect x="112" y="8" width="56" height="86" rx="8" fill="#FFECA8" fill-opacity="0.72" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                                    <path d="M 104 18 L 143 40 L 134 62 L 118 84" fill="none" stroke="#332F2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+                                    <g transform="translate(104,18)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">1</text></g>
+                                    <g transform="translate(143,40)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">2</text></g>
+                                    <g transform="translate(134,62)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">3</text></g>
+                                    <g transform="translate(118,84)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#AD741E" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">4</text></g>
+                                </svg>
+                            </div>
+                            <div class="strip-meta"><span>earlier</span><span>latest</span></div>
+                        </div>
+                        <div class="card-footer-stats">
+                            <span class="usual-tag">Usual range <strong>35–48%</strong></span>
+                            <span class="latest-tag mid">Latest 36% · Mid</span>
+                        </div>
+                    </button>
+<button type="button" class="student-strip-card" data-student="amira" data-stepped="false" data-disagree="false" data-change="6" data-name="Amira Ben Salah" onclick="selectClassStudent('amira')">
+                        <div>
+                            <div class="card-top-row">
+                                <h3 class="card-student-name">Amira Ben Salah</h3>
+                            </div>
+                            <div class="strip-canvas-wrap">
+                                <svg class="strip-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Amira stays in a low, consistent range.">
+                                    <line x1="20" y1="100" x2="300" y2="100" stroke="#DCCEB2" stroke-width="1"/>
+                                    <text x="20" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand">0</text>
+                                    <text x="150" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="middle">50</text>
+                                    <text x="300" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="end">100</text>
+                                    <rect x="70" y="8" width="45" height="86" rx="8" fill="#FFECA8" fill-opacity="0.72" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                                    <path d="M 87 18 L 82 40 L 104 62 L 76 84" fill="none" stroke="#332F2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+                                    <g transform="translate(87,18)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">1</text></g>
+                                    <g transform="translate(82,40)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">2</text></g>
+                                    <g transform="translate(104,62)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">3</text></g>
+                                    <g transform="translate(76,84)"><circle r="10" fill="#E4EEDF" stroke="#789779" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">4</text></g>
+                                </svg>
+                            </div>
+                            <div class="strip-meta"><span>earlier</span><span>latest</span></div>
+                        </div>
+                        <div class="card-footer-stats">
+                            <span class="usual-tag">Usual range <strong>20–32%</strong></span>
+                            <span class="latest-tag low">Latest 21% · Low</span>
+                        </div>
+                    </button>
+<button type="button" class="student-strip-card" data-student="salma" data-stepped="false" data-disagree="false" data-change="2" data-name="Salma Trabelsi" onclick="selectClassStudent('salma')">
+                        <div>
+                            <div class="card-top-row">
+                                <h3 class="card-student-name">Salma Trabelsi</h3>
+                            </div>
+                            <div class="strip-canvas-wrap">
+                                <svg class="strip-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Salma stays in a stable mid range.">
+                                    <line x1="20" y1="100" x2="300" y2="100" stroke="#DCCEB2" stroke-width="1"/>
+                                    <text x="20" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand">0</text>
+                                    <text x="150" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="middle">50</text>
+                                    <text x="300" y="114" font-size="10" fill="#70685E" font-family="Patrick Hand" text-anchor="end">100</text>
+                                    <rect x="115" y="8" width="52" height="86" rx="8" fill="#FFECA8" fill-opacity="0.72" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                                    <path d="M 120 18 L 148 40 L 157 62 L 146 84" fill="none" stroke="#332F2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+                                    <g transform="translate(120,18)"><circle r="10" fill="#E4EEDF" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">1</text></g>
+                                    <g transform="translate(148,40)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">2</text></g>
+                                    <g transform="translate(157,62)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#332F2A" stroke-width="1.6"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">3</text></g>
+                                    <g transform="translate(146,84)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#F6E7C4" stroke="#AD741E" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-family="Patrick Hand" font-weight="700">4</text></g>
+                                </svg>
+                            </div>
+                            <div class="strip-meta"><span>earlier</span><span>latest</span></div>
+                        </div>
+                        <div class="card-footer-stats">
+                            <span class="usual-tag">Usual range <strong>40–52%</strong></span>
+                            <span class="latest-tag mid">Latest 48% · Mid</span>
+                        </div>
+                    </button>
+                </div>
+                <p class="table-empty" id="cards-empty" hidden>No students match this filter.</p>
+
+                <div class="table-view-container" id="class-table-matrix">
+                    <table class="responsive-matrix" aria-label="Class report table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Essay 1</th>
+                                <th>Summary</th>
+                                <th>Reflection</th>
+                                <th>Essay 2 (latest)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="class-table-body">
+                            <tr data-student="youssef" data-stepped="true" data-disagree="true" data-change="38" data-name="Youssef Karray">
+                                <th><button type="button" class="matrix-select" onclick="selectClassStudent('youssef')">Youssef Karray</button></th>
+                                <td data-label="Essay 1"><span class="matrix-cell-bubble bubble-mid">52% Mid</span></td>
+                                <td data-label="Summary"><span class="matrix-cell-bubble bubble-mid">54% Mid</span></td>
+                                <td data-label="Reflection"><span class="matrix-cell-bubble bubble-mid">58% Mid <span aria-label="detectors disagree">!</span></span></td>
+                                <td data-label="Essay 2"><span class="matrix-cell-bubble bubble-high">93% High</span></td>
+                            </tr>
+                            <tr data-student="nour" data-stepped="true" data-disagree="false" data-change="51" data-name="Nour Gharbi">
+                                <th><button type="button" class="matrix-select" onclick="selectClassStudent('nour')">Nour Gharbi</button></th>
+                                <td data-label="Essay 1"><span class="matrix-cell-bubble bubble-low">18% Low</span></td>
+                                <td data-label="Summary"><span class="matrix-cell-bubble bubble-low">24% Low</span></td>
+                                <td data-label="Reflection"><span class="matrix-cell-bubble bubble-low">25% Low</span></td>
+                                <td data-label="Essay 2"><span class="matrix-cell-bubble bubble-high">73% High</span></td>
+                            </tr>
+                            <tr data-student="mehdi" data-stepped="false" data-disagree="false" data-change="11" data-name="Mehdi Jlassi">
+                                <th><button type="button" class="matrix-select" onclick="selectClassStudent('mehdi')">Mehdi Jlassi</button></th>
+                                <td data-label="Essay 1"><span class="matrix-cell-bubble bubble-high">74% High</span></td>
+                                <td data-label="Summary"><span class="matrix-cell-bubble bubble-high">78% High</span></td>
+                                <td data-label="Reflection"><span class="matrix-cell-bubble bubble-mid">56% Mid</span></td>
+                                <td data-label="Essay 2"><span class="matrix-cell-bubble bubble-high">80% High</span></td>
+                            </tr>
+                            <tr data-student="lina" data-stepped="false" data-disagree="false" data-change="5" data-name="Lina Hammami">
+                                <th><button type="button" class="matrix-select" onclick="selectClassStudent('lina')">Lina Hammami</button></th>
+                                <td data-label="Essay 1"><span class="matrix-cell-bubble bubble-low">28% Low</span></td>
+                                <td data-label="Summary"><span class="matrix-cell-bubble bubble-mid">45% Mid</span></td>
+                                <td data-label="Reflection"><span class="matrix-cell-bubble bubble-mid">44% Mid</span></td>
+                                <td data-label="Essay 2"><span class="matrix-cell-bubble bubble-mid">36% Mid</span></td>
+                            </tr>
+                            <tr data-student="amira" data-stepped="false" data-disagree="false" data-change="6" data-name="Amira Ben Salah">
+                                <th><button type="button" class="matrix-select" onclick="selectClassStudent('amira')">Amira Ben Salah</button></th>
+                                <td data-label="Essay 1"><span class="matrix-cell-bubble bubble-low">24% Low</span></td>
+                                <td data-label="Summary"><span class="matrix-cell-bubble bubble-low">22% Low</span></td>
+                                <td data-label="Reflection"><span class="matrix-cell-bubble bubble-low">31% Low</span></td>
+                                <td data-label="Essay 2"><span class="matrix-cell-bubble bubble-low">21% Low</span></td>
+                            </tr>
+                            <tr data-student="salma" data-stepped="false" data-disagree="false" data-change="2" data-name="Salma Trabelsi">
+                                <th><button type="button" class="matrix-select" onclick="selectClassStudent('salma')">Salma Trabelsi</button></th>
+                                <td data-label="Essay 1"><span class="matrix-cell-bubble bubble-low">26% Low</span></td>
+                                <td data-label="Summary"><span class="matrix-cell-bubble bubble-mid">49% Mid</span></td>
+                                <td data-label="Reflection"><span class="matrix-cell-bubble bubble-mid">52% Mid</span></td>
+                                <td data-label="Essay 2"><span class="matrix-cell-bubble bubble-mid">48% Mid</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="table-empty" id="table-empty" hidden>No students match this filter.</p>
+                </div>
+
+                <div class="inspection-panel" id="class-inspector" aria-live="polite">
+                    <p class="inspect-kicker">Selected submission</p>
+                    <h3>
+                        <span id="inspect-title">Youssef Karray · Essay 2</span>
+                        <span class="badge-stepped-out" id="inspect-badge">93% High</span>
+                    </h3>
+                    <p class="inspect-sub" id="inspect-sub">Outside this student's usual range (50–60%). Usual score: 55%.</p>
+                    <div class="detector-bars-group">
+                        <div class="detector-row">
+                            <span>GPT-2 perplexity</span>
+                            <div class="det-track" aria-hidden="true"><div class="det-fill alert" id="bar-det-1" style="width:91%"></div></div>
+                            <strong id="val-det-1">91%</strong>
+                        </div>
+                        <div class="detector-row">
+                            <span>DistilBERT detector</span>
+                            <div class="det-track" aria-hidden="true"><div class="det-fill alert" id="bar-det-2" style="width:95%"></div></div>
+                            <strong id="val-det-2">95%</strong>
+                        </div>
+                    </div>
+                    <p class="inspect-note" id="inspect-note">Both detectors gave a high signal. Compare with this student's earlier work and talk with the student before drawing any conclusion.</p>
+                    <div class="panel-actions">
+                        <button type="button" class="action-btn primary" onclick="openSelectedStudent()">Open student report</button>
+                        <button type="button" class="action-btn" onclick="switchScope('assignment')">Open assignment report</button>
+                    </div>
+                    <p class="inspect-note" style="margin-top:0.75rem;"><strong>Estimate only, not proof.</strong></p>
+                </div>
+            </section>
+<section id="view-assignment" class="view-content" aria-labelledby="assignment-title">
+                <div class="hero-banner">
+                    <div class="hero-title-group">
+                        <button type="button" class="back-link" onclick="switchScope('class')">← Back to class report</button>
+                        <p class="inspect-kicker">Assignment report</p>
+                        <h1 id="assignment-title">Essay 2: Modern Energy Challenges</h1>
+                        <p class="hero-lead">Class 4B · Due Dec 14, 2026 · 6 submissions analyzed. Click a submission to inspect detector details.</p>
+                    </div>
+                    <div class="poster-metric-box">
+                        <div class="giant-num">3</div>
+                        <div class="giant-label">submissions need a closer look in this assignment</div>
+                    </div>
+                </div>
+
+                <div class="assignment-breakdown-card">
+                    <h2 style="font-size:1.45rem;">Class distribution</h2>
+                    <p class="muted">How scores looked across the class for this assignment.</p>
+                    <div class="dist-stack-visual" aria-label="Distribution: 3 high, 2 mid, 1 low">
+                        <div class="dist-stack-slice slice-high" style="flex:3;"><span>3 High</span></div>
+                        <div class="dist-stack-slice slice-mid" style="flex:2;"><span>2 Mid</span></div>
+                        <div class="dist-stack-slice slice-low" style="flex:1;"><span>1 Low</span></div>
+                    </div>
+                    <div class="tactile-legend" style="margin:0;">
+                        <span class="legend-chip"><span class="swatch-symbol swatch-diamond" aria-hidden="true"></span>High signal (3)</span>
+                        <span class="legend-chip"><span class="swatch-symbol swatch-square" aria-hidden="true">□</span>Mixed / mid (2)</span>
+                        <span class="legend-chip"><span class="swatch-symbol swatch-circle" aria-hidden="true">○</span>Low signal (1)</span>
+                    </div>
+                </div>
+
+                <h2 style="font-size:1.55rem; margin-bottom:0.2rem;">Submissions</h2>
+                <p class="muted" style="margin-bottom:0.2rem;">Sorted by review priority.</p>
+                <div class="student-submission-cards" id="assignment-cards">
+                    <button type="button" class="submission-card selected" data-student="youssef" style="border-left:6px solid var(--band-high);" onclick="selectAssignmentStudent('youssef', this)">
+                        <div class="submission-card-header">
+                            <span class="submission-student-name">Youssef Karray</span>
+                            <span class="score-pill-badge" style="background:var(--band-high-bg); color:#8F2E28;">93% High</span>
+                        </div>
+                        <p class="card-meta">840 words · OCR scan</p>
+                        <p class="card-note warn">+38 points above usual range</p>
+                    </button>
+                    <button type="button" class="submission-card" data-student="mehdi" style="border-left:6px solid var(--band-high);" onclick="selectAssignmentStudent('mehdi', this)">
+                        <div class="submission-card-header">
+                            <span class="submission-student-name">Mehdi Jlassi</span>
+                            <span class="score-pill-badge" style="background:var(--band-high-bg); color:#8F2E28;">80% High</span>
+                        </div>
+                        <p class="card-meta">720 words · Typed</p>
+                        <p class="card-note">Inside this student's usual range</p>
+                    </button>
+                    <button type="button" class="submission-card" data-student="nour" style="border-left:6px solid var(--band-high);" onclick="selectAssignmentStudent('nour', this)">
+                        <div class="submission-card-header">
+                            <span class="submission-student-name">Nour Gharbi</span>
+                            <span class="score-pill-badge" style="background:var(--band-high-bg); color:#8F2E28;">73% High</span>
+                        </div>
+                        <p class="card-meta">910 words · PDF import</p>
+                        <p class="card-note warn">+51 points above usual range</p>
+                    </button>
+                    <button type="button" class="submission-card" data-student="salma" style="border-left:6px solid var(--band-mid);" onclick="selectAssignmentStudent('salma', this)">
+                        <div class="submission-card-header">
+                            <span class="submission-student-name">Salma Trabelsi</span>
+                            <span class="score-pill-badge" style="background:var(--band-mid-bg); color:#7A4F10;">48% Mid</span>
+                        </div>
+                        <p class="card-meta">650 words · OCR scan</p>
+                        <p class="card-note">Inside usual range</p>
+                    </button>
+                    <button type="button" class="submission-card" data-student="lina" style="border-left:6px solid var(--band-mid);" onclick="selectAssignmentStudent('lina', this)">
+                        <div class="submission-card-header">
+                            <span class="submission-student-name">Lina Hammami</span>
+                            <span class="score-pill-badge" style="background:var(--band-mid-bg); color:#7A4F10;">36% Mid</span>
+                        </div>
+                        <p class="card-meta">680 words · OCR scan</p>
+                        <p class="card-note">Inside usual range</p>
+                    </button>
+                    <button type="button" class="submission-card" data-student="amira" style="border-left:6px solid var(--band-low);" onclick="selectAssignmentStudent('amira', this)">
+                        <div class="submission-card-header">
+                            <span class="submission-student-name">Amira Ben Salah</span>
+                            <span class="score-pill-badge" style="background:var(--band-low-bg); color:#4E6A4E;">21% Low</span>
+                        </div>
+                        <p class="card-meta">750 words · Typed</p>
+                        <p class="card-note">Consistent with earlier work</p>
+                    </button>
+                </div>
+
+                <div class="inspection-panel" id="assignment-inspector" aria-live="polite">
+                    <p class="inspect-kicker">Selected submission</p>
+                    <h3>
+                        <span id="assign-inspect-title">Youssef Karray · Essay 2</span>
+                        <span class="badge-stepped-out" id="assign-inspect-badge">93% High</span>
+                    </h3>
+                    <p class="inspect-sub" id="assign-inspect-sub">Outside this student's usual range (50–60%). Usual score: 55%.</p>
+                    <div class="detector-bars-group">
+                        <div class="detector-row">
+                            <span>GPT-2 perplexity</span>
+                            <div class="det-track" aria-hidden="true"><div class="det-fill alert" id="assign-bar-1" style="width:91%"></div></div>
+                            <strong id="assign-val-1">91%</strong>
+                        </div>
+                        <div class="detector-row">
+                            <span>DistilBERT detector</span>
+                            <div class="det-track" aria-hidden="true"><div class="det-fill alert" id="assign-bar-2" style="width:95%"></div></div>
+                            <strong id="assign-val-2">95%</strong>
+                        </div>
+                    </div>
+                    <p class="inspect-note" id="assign-inspect-note">Both detectors gave a high signal. Compare with this student's earlier work and talk with the student before drawing any conclusion.</p>
+                    <div class="panel-actions">
+                        <button type="button" class="action-btn primary" onclick="openSelectedStudent()">Open full student report</button>
+                    </div>
+                    <p class="inspect-note" style="margin-top:0.75rem;"><strong>Estimate only, not proof.</strong></p>
+                </div>
+            </section>
+<section id="view-student" class="view-content" aria-labelledby="student-title">
+                <div class="student-profile-header">
+                    <div class="student-avatar-cluster">
+                        <div class="avatar-circle" id="student-avatar">YK</div>
+                        <div>
+                            <p class="inspect-kicker">Student report</p>
+                            <h1 id="student-title">Youssef Karray</h1>
+                            <p class="muted" id="student-meta">Class 4B · 4 assignments analyzed · Usual range 50–60%</p>
+                        </div>
+                    </div>
+                    <div class="badge-stepped-out" id="student-status">Outside usual range on Essay 2</div>
+                </div>
+
+                <div class="student-picker">
+                    <label for="student-select"><strong>View student:</strong></label>
+                    <select id="student-select" onchange="selectStudent(this.value)">
+                        <option value="youssef">Youssef Karray</option>
+                        <option value="nour">Nour Gharbi</option>
+                        <option value="mehdi">Mehdi Jlassi</option>
+                        <option value="lina">Lina Hammami</option>
+                        <option value="amira">Amira Ben Salah</option>
+                        <option value="salma">Salma Trabelsi</option>
+                    </select>
+                </div>
+
+                <div class="journey-chart-card">
+                    <div class="journey-header">
+                        <div>
+                            <h2 style="font-size:1.45rem;">Writing pattern over time</h2>
+                            <p class="muted">The shaded band is this student's usual range.</p>
+                        </div>
+                    </div>
+                    <div class="journey-svg-wrap">
+                        <svg class="journey-svg" id="journey-svg" viewBox="0 0 560 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Student score journey chart">
+</svg>
+                    </div>
+                </div>
+
+                <div class="history-card">
+                    <h2 style="font-size:1.45rem;">Assignment history</h2>
+                    <p class="muted">Select a row to see details.</p>
+                    <div class="assignment-history-list" id="student-history"></div>
+                </div>
+
+                <div class="inspection-panel" id="student-inspector" aria-live="polite">
+                    <p class="inspect-kicker">Selected submission</p>
+                    <h3>
+                        <span id="student-inspect-title">Youssef Karray · Essay 2</span>
+                        <span class="badge-stepped-out" id="student-inspect-badge">93% High</span>
+                    </h3>
+                    <p class="inspect-sub" id="student-inspect-sub">Outside this student's usual range (50–60%). Usual score: 55%.</p>
+                    <div class="detector-bars-group">
+                        <div class="detector-row">
+                            <span>GPT-2 perplexity</span>
+                            <div class="det-track" aria-hidden="true"><div class="det-fill alert" id="student-bar-1" style="width:91%"></div></div>
+                            <strong id="student-val-1">91%</strong>
+                        </div>
+                        <div class="detector-row">
+                            <span>DistilBERT detector</span>
+                            <div class="det-track" aria-hidden="true"><div class="det-fill alert" id="student-bar-2" style="width:95%"></div></div>
+                            <strong id="student-val-2">95%</strong>
+                        </div>
+                    </div>
+                    <p class="inspect-note" id="student-inspect-note">Both detectors gave a high signal. Compare with this student's earlier work and talk with the student before drawing any conclusion.</p>
+                    <p class="inspect-note" style="margin-top:0.75rem;"><strong>Estimate only, not proof.</strong></p>
+                </div>
+            </section>
+
+            <p class="foot-note"><strong>How to read this:</strong> Scores are estimates from writing patterns, not proof of AI use. Look for changes from a student's usual range, then review and talk with the student.</p>
+        </div>
+    </main>
+
+    <script>
+        const STUDENTS = {
+            youssef: {
+                name: 'Youssef Karray', initials: 'YK', usual: [50, 60], usualMid: 55, status: 'Outside usual range on Essay 2', statusTone: 'warn',
+                latestKey: 'essay2',
+                history: [
+                    { key:'essay1', label:'Essay 1: Introduction to Ecology', short:'Essay 1', date:'Oct 15, 2026', meta:'790 words · OCR scan', score:52, band:'Mid', det:[50,54], note:'Inside usual range.', disagree:false },
+                    { key:'summary', label:'Summary: Renewable Systems', short:'Summary', date:'Nov 10, 2026', meta:'430 words · Typed', score:54, band:'Mid', det:[52,56], note:'Inside usual range.', disagree:false },
+                    { key:'reflection', label:'Reflection: Climate and Geography', short:'Reflection', date:'Nov 28, 2026', meta:'520 words · Typed', score:58, band:'Mid', det:[48,68], note:'Detectors disagreed (48% vs 68%). Worth a second look.', disagree:true },
+                    { key:'essay2', label:'Essay 2: Modern Energy Challenges', short:'Essay 2', date:'Dec 14, 2026', meta:'840 words · OCR scan', score:93, band:'High', det:[91,95], note:'Outside usual range (+38 points). Compare with earlier work and talk with the student.', disagree:false, warn:true }
+                ]
+            },
+            nour: {
+                name: 'Nour Gharbi', initials: 'NG', usual: [15, 30], usualMid: 22, status: 'Outside usual range on Essay 2', statusTone: 'warn',
+                latestKey: 'essay2',
+                history: [
+                    { key:'essay1', label:'Essay 1: Introduction to Ecology', short:'Essay 1', date:'Oct 15, 2026', meta:'760 words · Typed', score:18, band:'Low', det:[16,20], note:'Inside usual range.', disagree:false },
+                    { key:'summary', label:'Summary: Renewable Systems', short:'Summary', date:'Nov 10, 2026', meta:'410 words · Typed', score:24, band:'Low', det:[22,26], note:'Inside usual range.', disagree:false },
+                    { key:'reflection', label:'Reflection: Climate and Geography', short:'Reflection', date:'Nov 28, 2026', meta:'500 words · Typed', score:25, band:'Low', det:[24,26], note:'Inside usual range.', disagree:false },
+                    { key:'essay2', label:'Essay 2: Modern Energy Challenges', short:'Essay 2', date:'Dec 14, 2026', meta:'910 words · PDF import', score:73, band:'High', det:[70,76], note:'Outside usual range (+51 points). Compare with earlier work and talk with the student.', disagree:false, warn:true }
+                ]
+            },
+            mehdi: {
+                name: 'Mehdi Jlassi', initials: 'MJ', usual: [60, 80], usualMid: 69, status: 'Within usual range', statusTone: 'ok',
+                latestKey: 'essay2',
+                history: [
+                    { key:'essay1', label:'Essay 1: Introduction to Ecology', short:'Essay 1', date:'Oct 15, 2026', meta:'700 words · Typed', score:74, band:'High', det:[72,76], note:'Inside usual range.', disagree:false },
+                    { key:'summary', label:'Summary: Renewable Systems', short:'Summary', date:'Nov 10, 2026', meta:'480 words · Typed', score:78, band:'High', det:[77,79], note:'Inside usual range.', disagree:false },
+                    { key:'reflection', label:'Reflection: Climate and Geography', short:'Reflection', date:'Nov 28, 2026', meta:'530 words · OCR scan', score:56, band:'Mid', det:[54,58], note:'Lower than usual, but still close to range.', disagree:false },
+                    { key:'essay2', label:'Essay 2: Modern Energy Challenges', short:'Essay 2', date:'Dec 14, 2026', meta:'720 words · Typed', score:80, band:'High', det:[78,82], note:'High, but consistent with this student\'s usual range.', disagree:false }
+                ]
+            },
+            lina: {
+                name: 'Lina Hammami', initials: 'LH', usual: [35, 48], usualMid: 41, status: 'Within usual range', statusTone: 'ok',
+                latestKey: 'essay2',
+                history: [
+                    { key:'essay1', label:'Essay 1: Introduction to Ecology', short:'Essay 1', date:'Oct 15, 2026', meta:'640 words · Typed', score:28, band:'Low', det:[26,30], note:'Slightly below usual range.', disagree:false },
+                    { key:'summary', label:'Summary: Renewable Systems', short:'Summary', date:'Nov 10, 2026', meta:'420 words · Typed', score:45, band:'Mid', det:[43,47], note:'Inside usual range.', disagree:false },
+                    { key:'reflection', label:'Reflection: Climate and Geography', short:'Reflection', date:'Nov 28, 2026', meta:'510 words · Typed', score:44, band:'Mid', det:[42,46], note:'Inside usual range.', disagree:false },
+                    { key:'essay2', label:'Essay 2: Modern Energy Challenges', short:'Essay 2', date:'Dec 14, 2026', meta:'680 words · OCR scan', score:36, band:'Mid', det:[34,38], note:'Inside usual range.', disagree:false }
+                ]
+            },
+            amira: {
+                name: 'Amira Ben Salah', initials: 'AS', usual: [20, 32], usualMid: 27, status: 'Within usual range', statusTone: 'ok',
+                latestKey: 'essay2',
+                history: [
+                    { key:'essay1', label:'Essay 1: Introduction to Ecology', short:'Essay 1', date:'Oct 15, 2026', meta:'690 words · Typed', score:24, band:'Low', det:[22,26], note:'Inside usual range.', disagree:false },
+                    { key:'summary', label:'Summary: Renewable Systems', short:'Summary', date:'Nov 10, 2026', meta:'450 words · Typed', score:22, band:'Low', det:[20,24], note:'Inside usual range.', disagree:false },
+                    { key:'reflection', label:'Reflection: Climate and Geography', short:'Reflection', date:'Nov 28, 2026', meta:'500 words · Typed', score:31, band:'Low', det:[29,33], note:'Inside usual range.', disagree:false },
+                    { key:'essay2', label:'Essay 2: Modern Energy Challenges', short:'Essay 2', date:'Dec 14, 2026', meta:'750 words · Typed', score:21, band:'Low', det:[20,22], note:'Consistent with earlier work.', disagree:false }
+                ]
+            },
+            salma: {
+                name: 'Salma Trabelsi', initials: 'ST', usual: [40, 52], usualMid: 48, status: 'Within usual range', statusTone: 'ok',
+                latestKey: 'essay2',
+                history: [
+                    { key:'essay1', label:'Essay 1: Introduction to Ecology', short:'Essay 1', date:'Oct 15, 2026', meta:'610 words · Typed', score:26, band:'Low', det:[24,28], note:'Below usual range.', disagree:false },
+                    { key:'summary', label:'Summary: Renewable Systems', short:'Summary', date:'Nov 10, 2026', meta:'470 words · Typed', score:49, band:'Mid', det:[47,51], note:'Inside usual range.', disagree:false },
+                    { key:'reflection', label:'Reflection: Climate and Geography', short:'Reflection', date:'Nov 28, 2026', meta:'540 words · OCR scan', score:52, band:'Mid', det:[50,54], note:'Inside usual range.', disagree:false },
+                    { key:'essay2', label:'Essay 2: Modern Energy Challenges', short:'Essay 2', date:'Dec 14, 2026', meta:'650 words · OCR scan', score:48, band:'Mid', det:[47,49], note:'Inside usual range.', disagree:false }
+                ]
+            }
+        };
+
+        let selectedStudentKey = 'youssef';
+        let selectedSubmissionKey = 'essay2';
+        let activeFilter = 'all';
+        let activeSort = 'change';
+
+        function setDeviceMode(mode) {
+            const stage = document.getElementById('stage-wrapper');
+            const btnDesk = document.getElementById('btn-desktop');
+            const btnMob = document.getElementById('btn-mobile');
+            const mobile = mode === 'mobile';
+            stage.classList.toggle('mobile-sim', mobile);
+            btnDesk.classList.toggle('active', !mobile);
+            btnMob.classList.toggle('active', mobile);
+            btnDesk.setAttribute('aria-pressed', String(!mobile));
+            btnMob.setAttribute('aria-pressed', String(mobile));
+        }
+
+        function switchScope(scope, clickedTab) {
+            document.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.scope-tab').forEach(el => el.classList.toggle('active', el.dataset.scope === scope));
+            const target = document.getElementById('view-' + scope);
+            if (target) target.classList.add('active');
+            if (scope === 'student') renderStudent(selectedStudentKey, selectedSubmissionKey);
+            if (scope === 'assignment') syncAssignmentSelection();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function bandTone(score) {
+            if (score >= 70) return 'alert';
+            if (score >= 35) return 'mid';
+            return 'safe';
+        }
+        function bandLabel(score) {
+            if (score >= 70) return 'High';
+            if (score >= 35) return 'Mid';
+            return 'Low';
+        }
+        function scoreBadgeText(score) { return score + '% ' + bandLabel(score); }
+
+        function inspectorNote(student, item) {
+            const base = `Usual range ${student.usual[0]}–${student.usual[1]}%.`;
+            if (item.disagree) return `Detectors disagreed (${item.det[0]}% vs ${item.det[1]}%). ${base} Compare with earlier work and check the source with the student.`;
+            if (item.score > student.usual[1] + 10) return `Both detectors gave a high signal and this is outside the student's usual range. ${base} Compare with earlier work and talk with the student before drawing any conclusion.`;
+            if (item.score >= 70) return `Both detectors gave a high signal. ${base} This is still within or near this student's usual range, so compare with earlier work before drawing any conclusion.`;
+            if (item.score < student.usual[0] - 10) return `This score is lower than the student's usual range. ${base} That can happen for short, structured, or edited work.`;
+            return `This score is inside or close to the student's usual range. ${base} No sudden change by itself.`;
+        }
+
+        function updateInspector(prefix, studentKey, submissionKey) {
+            const student = STUDENTS[studentKey];
+            const item = student.history.find(h => h.key === submissionKey) || student.history[student.history.length - 1];
+            const badge = scoreBadgeText(item.score);
+            const sub = `Usual range ${student.usual[0]}–${student.usual[1]}%. Usual score: ${student.usualMid}%.`;
+            const note = inspectorNote(student, item);
+            const map = {
+                class: { title:'inspect-title', badge:'inspect-badge', sub:'inspect-sub', b1:'bar-det-1', b2:'bar-det-2', v1:'val-det-1', v2:'val-det-2', note:'inspect-note' },
+                assign: { title:'assign-inspect-title', badge:'assign-inspect-badge', sub:'assign-inspect-sub', b1:'assign-bar-1', b2:'assign-bar-2', v1:'assign-val-1', v2:'assign-val-2', note:'assign-inspect-note' },
+                student: { title:'student-inspect-title', badge:'student-inspect-badge', sub:'student-inspect-sub', b1:'student-bar-1', b2:'student-bar-2', v1:'student-val-1', v2:'student-val-2', note:'student-inspect-note' }
+            }[prefix];
+            document.getElementById(map.title).textContent = student.name + ' · ' + item.short;
+            document.getElementById(map.badge).textContent = badge;
+            document.getElementById(map.sub).textContent = sub;
+            document.getElementById(map.v1).textContent = item.det[0] + '%';
+            document.getElementById(map.v2).textContent = item.det[1] + '%';
+            const b1 = document.getElementById(map.b1);
+            const b2 = document.getElementById(map.b2);
+            b1.style.width = item.det[0] + '%';
+            b2.style.width = item.det[1] + '%';
+            b1.className = 'det-fill ' + bandTone(item.det[0]);
+            b2.className = 'det-fill ' + bandTone(item.det[1]);
+            document.getElementById(map.note).textContent = note;
+        }
+
+        function selectClassStudent(studentKey) {
+            selectedStudentKey = studentKey;
+            selectedSubmissionKey = STUDENTS[studentKey].latestKey;
+            document.querySelectorAll('.student-strip-card').forEach(c => c.classList.toggle('selected', c.dataset.student === studentKey));
+            document.querySelectorAll('#class-table-body tr').forEach(r => r.classList.toggle('is-selected', r.dataset.student === studentKey));
+            updateInspector('class', studentKey, selectedSubmissionKey);
+            syncAssignmentSelection();
+        }
+
+        function setClassLayout(layout) {
+            const grid = document.getElementById('class-cards-grid');
+            const matrix = document.getElementById('class-table-matrix');
+            const btnStrips = document.getElementById('btn-strips');
+            const btnTable = document.getElementById('btn-table');
+            const table = layout === 'table';
+            grid.style.display = table ? 'none' : 'grid';
+            matrix.classList.toggle('active', table);
+            btnStrips.classList.toggle('active', !table);
+            btnTable.classList.toggle('active', table);
+            btnStrips.setAttribute('aria-pressed', String(!table));
+            btnTable.setAttribute('aria-pressed', String(table));
+        }
+
+        function applyFilterAndSort() {
+            const cards = Array.from(document.querySelectorAll('.student-strip-card'));
+            const rows = Array.from(document.querySelectorAll('#class-table-body tr'));
+
+            function visible(el) {
+                if (activeFilter === 'all') return true;
+                if (activeFilter === 'stepped') return el.dataset.stepped === 'true';
+                if (activeFilter === 'disagree') return el.dataset.disagree === 'true';
+                return true;
+            }
+            function sorter(a, b) {
+                if (activeSort === 'name') return a.dataset.name.localeCompare(b.dataset.name);
+                return Number(b.dataset.change) - Number(a.dataset.change);
+            }
+
+            cards.sort(sorter).forEach(c => document.getElementById('class-cards-grid').appendChild(c));
+            rows.sort(sorter).forEach(r => document.getElementById('class-table-body').appendChild(r));
+
+            let visibleCards = 0;
+            cards.forEach(c => { const show = visible(c); c.style.display = show ? 'flex' : 'none'; if (show) visibleCards++; });
+            let visibleRows = 0;
+            rows.forEach(r => { const show = visible(r); r.style.display = show ? '' : 'none'; if (show) visibleRows++; });
+
+            document.getElementById('cards-empty').hidden = visibleCards !== 0;
+            document.getElementById('table-empty').hidden = visibleRows !== 0;
+        }
+
+        function filterCards(type, btn) {
+            activeFilter = type;
+            document.querySelectorAll('[data-filter]').forEach(b => {
+                const on = b.dataset.filter === type;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            applyFilterAndSort();
+        }
+
+        function sortCards(criteria, btn) {
+            activeSort = criteria;
+            document.querySelectorAll('[data-sort]').forEach(b => {
+                const on = b.dataset.sort === criteria;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            applyFilterAndSort();
+        }
+
+        function selectAssignmentStudent(studentKey, el) {
+            selectedStudentKey = studentKey;
+            selectedSubmissionKey = 'essay2';
+            document.querySelectorAll('.submission-card').forEach(c => c.classList.toggle('selected', c.dataset.student === studentKey));
+            updateInspector('assign', studentKey, 'essay2');
+            selectClassStudent(studentKey);
+        }
+        function syncAssignmentSelection() {
+            document.querySelectorAll('.submission-card').forEach(c => c.classList.toggle('selected', c.dataset.student === selectedStudentKey));
+            updateInspector('assign', selectedStudentKey, 'essay2');
+        }
+
+        function openSelectedStudent() {
+            document.getElementById('student-select').value = selectedStudentKey;
+            switchScope('student');
+            renderStudent(selectedStudentKey, selectedSubmissionKey);
+        }
+        function selectStudent(studentKey) {
+            selectedStudentKey = studentKey;
+            selectedSubmissionKey = STUDENTS[studentKey].latestKey;
+            renderStudent(studentKey, selectedSubmissionKey);
+            selectClassStudent(studentKey);
+        }
+
+        function renderStudent(studentKey, submissionKey) {
+            const student = STUDENTS[studentKey];
+            selectedStudentKey = studentKey;
+            selectedSubmissionKey = submissionKey || student.latestKey;
+            document.getElementById('student-avatar').textContent = student.initials;
+            document.getElementById('student-title').textContent = student.name;
+            document.getElementById('student-meta').textContent = `Class 4B · ${student.history.length} assignments analyzed · Usual range ${student.usual[0]}–${student.usual[1]}%`;
+            const status = document.getElementById('student-status');
+            status.textContent = student.status;
+            status.style.background = student.statusTone === 'warn' ? '#FFEAA7' : '#E4EEDF';
+            status.style.color = student.statusTone === 'warn' ? '#6A4A00' : '#4E6A4E';
+            status.style.borderColor = student.statusTone === 'warn' ? '#7D5A00' : '#789779';
+            document.getElementById('student-select').value = studentKey;
+
+            renderJourney(student);
+            renderHistory(student);
+            updateInspector('student', studentKey, selectedSubmissionKey);
+        }
+
+        function renderJourney(student) {
+            const w = 560, h = 180, padX = 52, top = 22, bottom = 34;
+            const usableH = h - top - bottom;
+            const yFor = (score) => top + (100 - score) / 100 * usableH;
+            const xFor = (i) => padX + i * ((w - padX - 30) / (student.history.length - 1));
+            const bandTop = yFor(student.usual[1]);
+            const bandBottom = yFor(student.usual[0]);
+            const points = student.history.map((item, i) => ({ x: xFor(i), y: yFor(item.score), item, i }));
+            const path = points.map((p, i) => (i === 0 ? 'M' : 'L') + ' ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+
+            const grid = [0,25,50,75,100].map(v => {
+                const y = yFor(v);
+                return `<line x1="${padX}" y1="${y}" x2="${w-20}" y2="${y}" stroke="#E7DCC6" stroke-width="1"/>
+                        <text x="${padX-10}" y="${y+4}" text-anchor="end" font-size="10" fill="#70685E" font-family="Patrick Hand">${v}</text>`;
+            }).join('');
+
+            const dots = points.map(p => {
+                const selected = p.item.key === selectedSubmissionKey;
+                const color = p.item.band === 'High' ? '#F2D3CD' : (p.item.band === 'Mid' ? '#F6E7C4' : '#E4EEDF');
+                const stroke = p.item.band === 'High' ? '#B94D43' : (p.item.band === 'Mid' ? '#AD741E' : '#789779');
+                const shape = p.item.band === 'High'
+                    ? `<polygon points="${p.x},${p.y-12} ${p.x+12},${p.y} ${p.x},${p.y+12} ${p.x-12},${p.y}" fill="${color}" stroke="${stroke}" stroke-width="${selected ? 2.8 : 2}"/>`
+                    : (p.item.band === 'Mid'
+                        ? `<rect x="${p.x-10}" y="${p.y-10}" width="20" height="20" rx="5" fill="${color}" stroke="${stroke}" stroke-width="${selected ? 2.8 : 2}"/>`
+                        : `<circle cx="${p.x}" cy="${p.y}" r="10" fill="${color}" stroke="${stroke}" stroke-width="${selected ? 2.8 : 2}"/>`);
+                const label = `<text x="${p.x}" y="${h-6}" text-anchor="middle" font-size="10" fill="#70685E" font-family="Patrick Hand">${p.item.short}</text>`;
+                const value = `<text x="${p.x}" y="${p.y-16}" text-anchor="middle" font-size="10" fill="#332F2A" font-family="Patrick Hand" font-weight="700">${p.item.score}%</text>`;
+                const disagree = p.item.disagree ? `<circle cx="${p.x+11}" cy="${p.y-10}" r="6" fill="#332F2A"/><text x="${p.x+11}" y="${p.y-7}" text-anchor="middle" font-size="8" fill="#FFF" font-weight="700">!</text>` : '';
+                return `<g style="cursor:pointer" onclick="renderStudent('${studentKeyFromName(student.name)}','${p.item.key}')">${shape}${value}${label}${disagree}</g>`;
+            }).join('');
+
+            document.getElementById('journey-svg').innerHTML = `
+                ${grid}
+                <rect x="${padX}" y="${bandTop}" width="${w-padX-20}" height="${Math.max(0, bandBottom-bandTop)}" rx="8" fill="#FFECA8" fill-opacity="0.6" stroke="#D8C06A" stroke-dasharray="4 3"/>
+                ${(() => {
+                    const label = `Usual range ${student.usual[0]}–${student.usual[1]}%`;
+                    const approxW = label.length * 5.8;
+                    // Place label above the band when possible; nudge right so it doesn't sit on the line.
+                    const labelY = bandTop > top + 20 ? bandTop - 8 : bandBottom + 18;
+                    const labelX = padX + 12;
+                    return `<rect x="${labelX - 4}" y="${labelY - 11}" width="${approxW + 10}" height="16" rx="4" fill="#FFF8E8" fill-opacity="0.94" stroke="#E7DCC6" stroke-width="1"/>
+                <text x="${labelX}" y="${labelY}" text-anchor="start" font-size="11" fill="#8A5C12" font-family="Patrick Hand" font-weight="700">${label}</text>`;
+                })()}
+                <path d="${path}" fill="none" stroke="#332F2A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+                ${dots}
+            `;
+        }
+
+        function studentKeyFromName(name) {
+            return Object.keys(STUDENTS).find(k => STUDENTS[k].name === name) || selectedStudentKey;
+        }
+
+        function renderHistory(student) {
+            const wrap = document.getElementById('student-history');
+            wrap.innerHTML = student.history.slice().reverse().map(item => {
+                const badgeBg = item.band === 'High' ? 'var(--band-high-bg)' : (item.band === 'Mid' ? 'var(--band-mid-bg)' : 'var(--band-low-bg)');
+                const badgeColor = item.band === 'High' ? '#8F2E28' : (item.band === 'Mid' ? '#7A4F10' : '#4E6A4E');
+                const warn = item.warn ? `<span class="badge-stepped-out">Outside usual range</span>` : '';
+                const disagree = item.disagree ? `<span class="muted" style="font-size:0.88rem;">Detectors disagreed</span>` : '';
+                const selected = item.key === selectedSubmissionKey ? 'selected' : '';
+                return `
+                    <button type="button" class="history-row-card ${selected}" onclick="renderStudent('${studentKeyFromName(student.name)}','${item.key}')">
+                        <div class="history-main">
+                            <strong>${item.label}</strong>
+                            <p class="history-meta">${item.date} · ${item.meta}</p>
+                        </div>
+                        <div class="history-right">
+                            ${warn}${disagree}
+                            <span class="score-pill-badge" style="background:${badgeBg}; color:${badgeColor};">${item.score}% ${item.band}</span>
+                        </div>
+                    </button>`;
+            }).join('');
+        }
+
+        // Initial state
+        selectClassStudent('youssef');
+        applyFilterAndSort();
+        renderStudent('youssef', 'essay2');
+        syncAssignmentSelection();
+    </script>
+</body>
+</html>
