@@ -5,25 +5,42 @@
 {% block main_width %}site-main--wide{% endblock %}
 
 {% block main %}
-    <div class="page-heading page-heading--row report-heading">
-        <div>
+    {% set ns = namespace(changed_students=0) %}
+    {% for student in report['items'] %}
+        {% if student.changed_count %}{% set ns.changed_students = ns.changed_students + 1 %}{% endif %}
+    {% endfor %}
+
+    <div class="report-hero">
+        <div class="report-hero-main">
             <a class="back-link" href="{{ url_for('reports.index') }}">{{ t('reports.back_all') }}</a>
+            <p class="report-kicker">{{ t('reports.kicker') }}</p>
             <h1 class="page-title">{{ classroom.name }}</h1>
             <p class="lead">{{ t('reports.lead') }}</p>
             <p class="muted"><a href="{{ url_for('about') }}#limits">{{ t('footer.about_scores') }}</a></p>
         </div>
-        <div class="heading-actions report-actions">
-            {% if classes|length > 1 %}
-                <label class="report-class-picker">{{ t('reports.class_label') }}
-                    <select id="report-class-picker">
-                        {% for c in classes %}
-                            <option value="{{ c.id }}" data-url="{{ url_for('reports.class_page', classroom_id=c.id) }}" {% if c.id == classroom.id %}selected{% endif %}>{{ c.name }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
-            {% endif %}
-            <a class="button button--secondary button--small" href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">{{ t('reports.download_zip') }}</a>
-            <a class="button button--secondary button--small" href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">{{ t('reports.print_pdf') }}</a>
+        <div class="report-poster" role="group" aria-label="{{ t('reports.poster_aria') }}">
+            <div class="report-poster-num">{{ ns.changed_students }}</div>
+            <div class="report-poster-label">
+                {{ t('reports.poster_label_one') if ns.changed_students == 1 else t('reports.poster_label_other') }}
+            </div>
+        </div>
+    </div>
+
+    <div class="report-actions report-actions--bar">
+        {% if classes|length > 1 %}
+            <label class="report-class-picker">{{ t('reports.class_label') }}
+                <select id="report-class-picker">
+                    {% for c in classes %}
+                        <option value="{{ c.id }}" data-url="{{ url_for('reports.class_page', classroom_id=c.id) }}" {% if c.id == classroom.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endif %}
+        <a class="button button--secondary button--small" href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">{{ t('reports.download_zip') }}</a>
+        <a class="button button--secondary button--small" href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">{{ t('reports.print_pdf') }}</a>
+        <div class="report-view-toggle" role="group" aria-label="{{ t('reports.view_aria') }}">
+            <button type="button" class="report-view-btn" id="cards-view-btn" aria-pressed="true">{{ t('reports.view_cards') }}</button>
+            <button type="button" class="report-view-btn" id="table-view-btn" aria-pressed="false">{{ t('reports.view_table') }}</button>
         </div>
     </div>
 
@@ -61,7 +78,46 @@
     </p>
 
     {% if report['items'] and report.breakdown.assignments %}
-        <div class="report-grid-wrap" id="report-grid-wrap">
+        <div id="report-cards-view">
+            <div class="report-cards" id="report-cards">
+                {% for student in report['items'] %}
+                    <article class="report-student-card js-student-card" data-student-id="{{ student.id }}">
+                        <div class="report-student-card__top">
+                            <div>
+                                <h2 class="report-student-card__name">
+                                    <button type="button" class="matrix-select" data-open="student-{{ student.id }}" aria-label="{{ t('reports.row_aria', name=student.name) }}">{{ student.name }}</button>
+                                </h2>
+                                <p class="report-student-card__meta">
+                                    {% if student.average is not none %}{{ t('reports.avg_prefix', avg=student.average|round|int) }}{% else %}{{ t('reports.no_scores') }}{% endif %}
+                                    {% if student.changed_count %} · {{ t('reports.changed_suffix', count=student.changed_count) }}{% endif %}
+                                </p>
+                            </div>
+                            {% if student.changed_count %}
+                                <span class="report-badge">{{ t('reports.badge_outside') }}</span>
+                            {% elif student.needs_attention %}
+                                <span class="report-badge report-badge--attention">{{ t('reports.badge_review') }}</span>
+                            {% else %}
+                                <span class="report-badge report-badge--ok">{{ t('reports.badge_steady') }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="report-strip" role="group" aria-label="{{ t('reports.strip_aria', name=student.name) }}">
+                            {% for cell in student.cells %}
+                                <button type="button"
+                                        class="report-strip__cell band--{{ cell.band }}{% if cell.changed %} is-outlier{% endif %}{% if not cell.submission_id %} report-strip__cell--empty{% endif %}"
+                                        {% if cell.submission_id %}data-open="submission-{{ cell.submission_id }}"{% else %}disabled{% endif %}
+                                        title="{{ cell.assignment_title }}: {% if cell.score is not none %}{{ cell.score|round|int }}% {{ cell.band_label }}{% else %}{{ cell.status_label }}{% endif %}">
+                                    <span class="report-strip__score">{% if cell.score is not none %}{{ cell.score|round|int }}{% else %}-{% endif %}</span>
+                                    <span class="report-strip__label">{{ cell.assignment_title }}</span>
+                                </button>
+                            {% endfor %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+            <p class="report-empty-row" id="report-cards-empty" hidden>{{ t('reports.no_match') }} <button type="button" class="link-button" data-clear-filter>{{ t('reports.clear_filter') }}</button></p>
+        </div>
+
+        <div class="report-grid-wrap" id="report-grid-wrap" hidden>
             <table class="report-grid" id="report-grid" role="grid" aria-label="{{ t('reports.grid_aria') }}">
                 <thead>
                     <tr>

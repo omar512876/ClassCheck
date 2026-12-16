@@ -30,6 +30,11 @@
   var drawerScope = document.getElementById("drawer-scope");
   var closeButton = document.getElementById("drawer-close");
   var tooltip = document.getElementById("grid-tooltip");
+  var cardsView = document.getElementById("report-cards-view");
+  var cardsContainer = document.getElementById("report-cards");
+  var cardsEmpty = document.getElementById("report-cards-empty");
+  var cardsBtn = document.getElementById("cards-view-btn");
+  var tableBtn = document.getElementById("table-view-btn");
 
   var assignments = (report.breakdown && report.breakdown.assignments) || [];
   var bandMeta = (report.breakdown && report.breakdown.bands) || {};
@@ -436,12 +441,51 @@
     state.rows = rows;
   }
 
+  function syncCards() {
+    if (!cardsContainer) return;
+    var cards = Array.prototype.slice.call(cardsContainer.querySelectorAll(".js-student-card"));
+    if (!cards.length) return;
+    var byId = {};
+    cards.forEach(function (card) { byId[card.dataset.studentId] = card; });
+    var shown = {};
+    state.rows.forEach(function (student) {
+      var card = byId[String(student.id)];
+      if (!card) return;
+      shown[String(student.id)] = true;
+      card.hidden = false;
+      cardsContainer.appendChild(card);
+    });
+    cards.forEach(function (card) {
+      if (!shown[card.dataset.studentId]) card.hidden = true;
+    });
+    if (cardsEmpty) cardsEmpty.hidden = state.rows.length > 0;
+  }
+
+  function clearFilter() {
+    state.filter = "all";
+    writeUrl();
+    refreshGrid(true);
+  }
+
+  function setView(view, persist) {
+    if (!cardsView || !gridWrap || !cardsBtn || !tableBtn) return;
+    var isCards = view !== "table";
+    cardsView.hidden = !isCards;
+    gridWrap.hidden = isCards;
+    cardsBtn.setAttribute("aria-pressed", String(isCards));
+    tableBtn.setAttribute("aria-pressed", String(!isCards));
+    if (persist) {
+      try { localStorage.setItem("reportView", isCards ? "cards" : "table"); } catch (error) { /* storage unavailable */ }
+    }
+  }
+
   function updateChrome() {
     document.querySelectorAll(".filter-chip").forEach(function (chip) {
       chip.setAttribute("aria-pressed", chip.dataset.filter === state.filter ? "true" : "false");
     });
     if (sortSelect) sortSelect.value = state.sort;
     if (emptyRow) emptyRow.hidden = state.rows.length > 0;
+    syncCards();
     if (statusEl) {
       var total = report.meta && report.meta.window
         ? report.meta.window.total : report.items.length;
@@ -974,9 +1018,24 @@
 
   // ---------- wiring ----------
 
+  var savedView = "cards";
+  try { if (localStorage.getItem("reportView") === "table") savedView = "table"; } catch (error) { /* storage unavailable */ }
+  setView(savedView, false);
+  if (cardsBtn) cardsBtn.addEventListener("click", function () { setView("cards", true); });
+  if (tableBtn) tableBtn.addEventListener("click", function () { setView("table", true); });
+
   readUrl();
   computeRows();
   refreshGrid(false);
+
+  if (cardsView) {
+    cardsView.addEventListener("click", function (event) {
+      var trigger = event.target.closest("[data-open]");
+      if (!trigger) return;
+      event.preventDefault();
+      activate(trigger.dataset.open, trigger, false);
+    });
+  }
 
   document.querySelectorAll(".filter-chip").forEach(function (chip) {
     chip.addEventListener("click", function () {
@@ -996,15 +1055,12 @@
     });
   }
 
-  if (emptyRow) {
-    emptyRow.addEventListener("click", function (event) {
-      if (event.target.closest("[data-clear-filter]")) {
-        state.filter = "all";
-        writeUrl();
-        refreshGrid(true);
-      }
+  [emptyRow, cardsEmpty].forEach(function (box) {
+    if (!box) return;
+    box.addEventListener("click", function (event) {
+      if (event.target.closest("[data-clear-filter]")) clearFilter();
     });
-  }
+  });
 
   var classPicker = document.getElementById("report-class-picker");
   if (classPicker) {
