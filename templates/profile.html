@@ -64,22 +64,28 @@
 
     <section class="card account-section" aria-labelledby="logout-title">
         <h2 id="logout-title" class="section-title">{{ t('profile.sign_out_title') }}</h2>
-        <p class="muted">{{ t('profile.sign_out_text') }}</p>
-        <form action="{{ url_for('logout') }}" method="post">
+        <form action="{{ url_for('logout') }}" method="post" data-confirm-checkbox>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="confirm-action">
+                <input id="confirm-logout" name="confirm_logout" type="checkbox" value="yes" required>
+                <label for="confirm-logout">{{ t('profile.confirm_sign_out') }}</label>
+            </div>
             <button class="button button--secondary" type="submit">{{ t('profile.log_out') }}</button>
         </form>
     </section>
 
     <section class="card account-danger account-dangerzone" aria-labelledby="danger-title">
         <h2 id="danger-title" class="section-title">{{ t('profile.danger_title') }}</h2>
-        <p class="muted">{{ t('profile.danger_text') }}</p>
 
         <div class="account-subsection" aria-labelledby="password-title">
             <h3 id="password-title" class="subsection-title">{{ t('profile.password_title') }}</h3>
             <p class="muted">{{ t('profile.password_text') }}</p>
-            <form action="{{ url_for('reset_password') }}" method="post">
+            <form action="{{ url_for('reset_password') }}" method="post" data-confirm-checkbox>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="confirm-action">
+                    <input id="confirm-password-reset" name="confirm_password_reset" type="checkbox" value="yes" required>
+                    <label for="confirm-password-reset">{{ t('profile.confirm_password_reset') }}</label>
+                </div>
                 <button class="button button--secondary" type="submit">{{ t('profile.send_reset') }}</button>
             </form>
         </div>
@@ -87,11 +93,15 @@
         <div class="account-subsection" aria-labelledby="delete-title">
             <h3 id="delete-title" class="subsection-title">{{ t('profile.delete_title') }}</h3>
             <p class="account-warning">{{ t('profile.delete_warning') }}</p>
-            <form action="{{ url_for('delete_account') }}" method="post" data-delete-confirm="{{ t('profile.delete_confirm_prompt') }}">
+            <form action="{{ url_for('delete_account') }}" method="post" data-confirm-checkbox>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="confirm-delete">
                     <input id="confirm-delete" name="confirm_delete" type="checkbox" value="yes" required>
                     <label for="confirm-delete">{{ t('profile.delete_confirm_label') }}</label>
+                </div>
+                <div class="field-group">
+                    <label for="confirm-username">{{ t('profile.confirm_delete_username', name=teacher.name) }}</label>
+                    <input id="confirm-username" name="confirm_username" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
                 </div>
                 <button class="button button--danger" type="submit">{{ t('profile.delete_button') }}</button>
             </form>

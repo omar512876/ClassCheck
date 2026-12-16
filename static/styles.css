@@ -703,9 +703,11 @@ form.form-paper > .button--full { justify-self: stretch; }
 .account-subsection form { margin: 0; }
 .profile-detectors-link { margin: 0; }
 .account-warning { margin: 0; font-weight: 700; }
-.confirm-delete { display: flex; align-items: flex-start; gap: 0.65rem; margin: 0.5rem 0 1rem; }
-.confirm-delete input { width: 1.2rem; height: 1.2rem; margin: 0.25rem 0 0; accent-color: var(--high); flex: none; }
-.confirm-delete label { cursor: pointer; }
+.confirm-action, .confirm-delete { display: flex; align-items: flex-start; gap: 0.65rem; margin: 0.5rem 0 1rem; }
+.confirm-action input, .confirm-delete input { width: 1.2rem; height: 1.2rem; margin: 0.25rem 0 0; flex: none; }
+.confirm-action input { accent-color: var(--primary); }
+.confirm-delete input { accent-color: var(--high); }
+.confirm-action label, .confirm-delete label { cursor: pointer; }
 .appearance-group { border: 0; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
 .appearance-group legend { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; margin-bottom: 0.4rem; }
 .appearance-option { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
@@ -816,8 +818,8 @@ button.button--danger:disabled { opacity: 0.55; cursor: not-allowed; transform: 
     .account-section form .button { width: 100%; justify-content: center; }
     .account-dangerzone form { width: 100%; }
     .account-dangerzone form .button { width: 100%; justify-content: center; }
-    .confirm-delete { align-items: center; }
-    .confirm-delete input { width: 1.35rem; height: 1.35rem; margin: 0; }
+    .confirm-action, .confirm-delete { align-items: center; }
+    .confirm-action input, .confirm-delete input { width: 1.35rem; height: 1.35rem; margin: 0; }
     /* Tables become stacked cards; each cell shows its column name via data-label. */
     .table-paper { padding: 0.35rem 0.7rem; }
     .table-scroll { overflow: visible; }

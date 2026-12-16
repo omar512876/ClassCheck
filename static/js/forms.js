@@ -53,8 +53,11 @@
     });
   });
 
-  document.querySelectorAll("form[data-delete-confirm]").forEach(function (form) {
-    var checkbox = form.querySelector('input[type="checkbox"][name="confirm_delete"]');
+  // Forms marked data-confirm-checkbox keep their submit button disabled
+  // until the confirmation checkbox is ticked. The checkbox is also
+  // required in the HTML and re-checked on the server.
+  document.querySelectorAll("form[data-confirm-checkbox]").forEach(function (form) {
+    var checkbox = form.querySelector('input[type="checkbox"][required]');
     var button = form.querySelector('button[type="submit"]');
     if (!checkbox || !button) return;
 
@@ -63,11 +66,6 @@
     }
 
     checkbox.addEventListener("change", updateButton);
-    form.addEventListener("submit", function (event) {
-      if (!checkbox.checked || !window.confirm(form.dataset.deleteConfirm)) {
-        event.preventDefault();
-      }
-    });
     updateButton();
   });
 
