@@ -9,6 +9,11 @@
         <p class="lead">{{ t('analyze.lead') }}</p>
     </div>
 
+    <div class="notice-banner" id="accuracy-notice-banner" role="note" hidden>
+        <p>{{ t('notice.banner_text') }} <a href="{{ url_for('about') }}#limits">{{ t('footer.about_scores') }}</a></p>
+        <button class="button button--small button--secondary" type="button" id="accuracy-notice-ack">{{ t('notice.banner_ack') }}</button>
+    </div>
+
     <form action="{{ url_for('analyze') }}" method="post" class="form-paper analyze-form" data-loading>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">

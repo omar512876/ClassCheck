@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t('footer.about_scores') }}{% endblock %}
+
+{% block main %}
+    <div class="page-heading">
+        <h1 class="page-title">{{ t('footer.about_scores') }}</h1>
+    </div>
+
+    <section class="card" aria-labelledby="limits">
+        <h2 id="limits" class="section-title">{{ t('about.limits_title') }}</h2>
+        <p>{{ t('footer.caution') }}</p>
+        <ul>
+            <li>{{ t('notice.b1') }}</li>
+            <li>{{ t('notice.b2') }}</li>
+            <li>{{ t('notice.b3') }}</li>
+        </ul>
+        <p>{{ t('how_to_read.b1') }}</p>
+        <p>{{ t('how_to_read.b2') }}</p>
+        <p>{{ t('how_to_read.b4') }}</p>
+    </section>
+{% endblock %}

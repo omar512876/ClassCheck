@@ -19,16 +19,24 @@ builds reuse the GitHub Actions cache.
 
 ---
 
-## 1. Make the container image public
+## 1. Pull the image from a private registry
 
-Do this after the first successful workflow run (see step 7).
+This repository and its container package are **private**. Azure pulls the
+image with registry credentials instead of relying on a public package:
 
-1. Open your GitHub profile, then the **Packages** tab.
-2. Open the `classcheck` package.
-3. **Package settings** → **Change visibility** → **Public** → confirm.
+1. Create a **classic** GitHub personal access token with only the
+   `read:packages` scope. Note its expiry date and add a reminder to renew it
+   before it lapses — when it expires, Azure can no longer pull new images.
+2. In the Azure Web App container settings (step 3) enter registry
+   `ghcr.io`, your GitHub username, and that token.
+3. Only switch the package to **private** after Azure has the credentials,
+   has restarted successfully with them, and the site is verified working
+   (GitHub profile → **Packages** → `classcheck` → **Package settings** →
+   **Change visibility**). Until then the pull may still work anonymously;
+   switching too early would break it.
 
-This is safe: the repository is public and the image contains no secrets. The
-`.dockerignore` file keeps `.env` and every other local file out of the image.
+The `.dockerignore` file keeps `.env` and every other local file out of the
+image, so the package itself contains no secrets.
 
 ## 2. Create the Web App in Azure
 
@@ -53,11 +61,14 @@ This is safe: the repository is public and the image contains no secrets. The
 ## 3. Container settings
 
 1. **Image Source**: **Other container registries**.
-2. **Access type**: **Public** (the package is public from step 1).
+2. **Access type**: **Private**.
 3. **Registry server**: `https://ghcr.io`.
-4. **Image and tag**: `<your-github-username>/classcheck:latest`
+4. **Username**: your GitHub username. **Password**: the classic
+   `read:packages` token from step 1.
+5. **Image and tag**: `<your-github-username>/classcheck:latest`
    (for example `omar512876/classcheck:latest`). The username must be lowercase.
-5. Save, then open **Overview** → **Restart** to start pulling the image.
+6. Save, then open **Overview** → **Restart** to start pulling the image.
+   Verify the site loads, and only then make the package private (step 1).
 
 ## 4. Environment variables (app settings)
 
@@ -138,8 +149,12 @@ workflow in the GitHub **Actions** tab to finish, then in Azure open the Web App
 and click **Restart** so it pulls the new `latest` image.
 
 **First deployment.** After creating the Web App, the first workflow run must
-finish and the package must be public (step 1), otherwise the pull fails with an
-authentication or "manifest unknown" error.
+finish and the registry credentials from step 1 must be saved, otherwise the
+pull fails with an authentication or "manifest unknown" error.
+
+**Actions minutes.** Private repositories have a limited pool of GitHub
+Actions minutes. The Student Developer Pack plan raises that limit; keep an
+eye on the Actions usage page if builds start being cancelled.
 
 ## 8. Memory check
 
@@ -166,7 +181,7 @@ authentication or "manifest unknown" error.
 
 | Symptom | What to check |
 | --- | --- |
-| Container does not start | `WEBSITES_PORT=8000`, log stream, `WEBSITES_CONTAINER_START_TIME_LIMIT=600`, image name/tag lowercase, package is public |
+| Container does not start | `WEBSITES_PORT=8000`, log stream, `WEBSITES_CONTAINER_START_TIME_LIMIT=600`, image name/tag lowercase, registry credentials present and the `read:packages` token not expired |
 | App restarts under load / 502 after a while | Memory: check **Memory working set**, move B2 → B3, keep one worker |
 | Database connection errors | Use the Supabase **pooler** URL with `sslmode=require`; verify the password is URL-encoded |
 | Login works but email links go to localhost | Supabase **Site URL** and **Redirect URLs** (step 6); `APP_BASE_URL` and `SUPABASE_AUTH_REDIRECT_URL` must use the Azure HTTPS URL |

@@ -678,6 +678,14 @@ form.form-paper > .button--full { justify-self: stretch; }
 .how-to-read ul { margin: 0.8rem 0 0; padding-left: 1.2rem; }
 .how-to-read li { margin: 0.4rem 0; }
 .how-to-read .form-paper { margin-top: 1rem; box-shadow: none; }
+.note { margin: 1rem 0; padding: .6rem .9rem; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: .95rem; }
+.note summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; }
+.note[open] { opacity: 1; }
+.note ul { margin: .4rem 0; padding-left: 1.2rem; }
+.note-reason { font-weight: 700; margin: .6rem 0 .4rem; }
+.notice-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; padding: .8rem 1rem; border: 2px dashed var(--primary); border-radius: var(--radius); background: var(--surface); }
+.notice-banner p { margin: 0; }
+@media print { details.note:not([open]) > :not(summary) { display: block; } }
 .next-steps ol { margin: 0; padding-left: 1.3rem; }
 .next-steps li { margin: 0.35rem 0; }
 

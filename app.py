@@ -231,6 +231,12 @@ MAX_STUDENTS_PER_BATCH = 200
 MAX_NAME_LENGTH = 100
 
 
+@app.route("/about")
+def about():
+    """Explain the scores, their limits and responsible use. No login needed."""
+    return render_template("about.html")
+
+
 @app.route("/healthz")
 def healthz():
     """Liveness probe for the container platform: no login, database or models."""

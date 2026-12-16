@@ -20,6 +20,7 @@ app.jinja_env.globals["current_lang"] = "en"
 app.jinja_env.globals["is_rtl"] = False
 for endpoint, rule in (
     ("dashboard", "/"),
+    ("about", "/about"),
     ("login", "/login"),
     ("register", "/register"),
     ("forgot_password", "/forgot-password"),
