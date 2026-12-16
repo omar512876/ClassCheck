@@ -686,6 +686,22 @@ form.form-paper > .button--full { justify-self: stretch; }
 .font-option--serif { font-family: Georgia, "Times New Roman", serif; }
 .font-option--sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .font-option--readable { font-family: Verdana, Geneva, "Segoe UI", sans-serif; }
+
+/* ---------- First-login appearance onboarding ---------- */
+.onboarding-group { display: grid; gap: 0.55rem; }
+.onboarding-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.onboarding-card {
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem;
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+.onboarding-card:has(input:checked) { border-color: var(--primary); }
+.onboarding-card:hover { border-color: var(--ink); }
+@media (max-width: 26rem) {
+    .onboarding-options { grid-template-columns: 1fr; }
+}
 .button--danger,
 button.button--danger { background: var(--high); }
 .button--danger:hover,

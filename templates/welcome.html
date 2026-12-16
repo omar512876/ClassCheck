@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% from "_mascot.html" import mascot %}
+
+{% block title %}{{ t('onboarding.block_title') }}{% endblock %}
+
+{% block main_width %}site-main--auth{% endblock %}
+
+{% block main %}
+    <div class="page-heading">
+        {{ mascot('happy', 130) }}
+        <h1 class="page-title">{{ t('onboarding.title') }}</h1>
+        <p class="lead">{{ t('onboarding.lead') }}</p>
+    </div>
+
+    <form action="{{ url_for('welcome') }}" method="post" class="form-paper onboarding-form rise" style="--i:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset class="appearance-group onboarding-group">
+            <legend>{{ t('onboarding.color_question') }}</legend>
+            <div class="onboarding-options">
+                {% for value, key in [('default', 'onboarding.palette_default'), ('ocean', 'profile.palette_ocean'), ('forest', 'profile.palette_forest'), ('grape', 'profile.palette_grape')] %}
+                    <label class="appearance-option onboarding-card">
+                        <input type="radio" name="palette" value="{{ value }}" {% if (current_palette|default('default')) == value %}checked{% endif %}>
+                        <span class="palette-swatch palette-swatch--{{ value }}" aria-hidden="true"></span>
+                        <span>{{ t(key) }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <fieldset class="appearance-group onboarding-group">
+            <legend>{{ t('onboarding.font_question') }}</legend>
+            <div class="onboarding-options">
+                {% for value, key in [('default', 'onboarding.font_default'), ('serif', 'profile.font_serif'), ('sans', 'profile.font_sans'), ('readable', 'profile.font_readable')] %}
+                    <label class="appearance-option onboarding-card font-option--{{ value }}">
+                        <input type="radio" name="font" value="{{ value }}" {% if (current_font|default('default')) == value %}checked{% endif %}>
+                        <span>{{ t(key) }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <button class="button" type="submit">{{ t('onboarding.submit') }}</button>
+    </form>
+{% endblock %}
