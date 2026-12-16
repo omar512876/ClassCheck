@@ -10,6 +10,7 @@
             <a class="back-link" href="{{ url_for('reports.index') }}">{{ t('reports.back_all') }}</a>
             <h1 class="page-title">{{ classroom.name }}</h1>
             <p class="lead">{{ t('reports.lead') }}</p>
+            <p class="muted"><a href="{{ url_for('about') }}#limits">{{ t('footer.about_scores') }}</a></p>
         </div>
         <div class="heading-actions report-actions">
             {% if classes|length > 1 %}

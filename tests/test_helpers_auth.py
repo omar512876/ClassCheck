@@ -16,6 +16,7 @@ app.jinja_env.globals["t"] = lambda key, **values: i18n.translate("en", key, **v
 app.jinja_env.globals["current_lang"] = "en"
 app.jinja_env.globals["is_rtl"] = False
 app.add_url_rule("/", endpoint="dashboard", view_func=lambda: "")
+app.add_url_rule("/about", endpoint="about", view_func=lambda: "")
 app.add_url_rule("/login", endpoint="login", view_func=lambda: "")
 app.add_url_rule("/register", endpoint="register", view_func=lambda: "")
 app.add_url_rule("/forgot-password", endpoint="forgot_password", view_func=lambda: "")

@@ -17,6 +17,7 @@ app.jinja_env.globals["current_lang"] = "en"
 app.jinja_env.globals["is_rtl"] = False
 for endpoint, rule in (
     ("dashboard", "/"),
+    ("about", "/about"),
     ("login", "/login"),
     ("register", "/register"),
     ("logout", "/logout"),
@@ -87,6 +88,51 @@ class ResultsTemplateTests(unittest.TestCase):
         )
         self.assertIn("None of the detectors could score this text", html)
         self.assertNotIn("verdict-number", html)
+
+    def test_note_is_collapsed_when_nothing_is_risky(self):
+        html = self.render(
+            results=[{"name": "Detector A", "description": "", "score": 20.0, "error": None}],
+            summary=summary(average=20.0, band="low", words=300, agree=True),
+        )
+
+        self.assertIn('<details class="note">', html)
+        self.assertNotIn('<details class="note" open>', html)
+        self.assertIn("How reliable is this score?", html)
+        self.assertNotIn("note-reason", html)
+
+    def test_short_text_opens_note_with_reason(self):
+        html = self.render(
+            results=[{"name": "Detector A", "description": "", "score": 20.0, "error": None}],
+            summary=summary(average=20.0, band="low", words=12),
+        )
+
+        self.assertIn('<details class="note" open>', html)
+        self.assertIn("This text is short, so the score is unreliable.", html)
+
+    def test_detector_error_opens_note_with_reason(self):
+        html = self.render(
+            results=[{"name": "Detector A", "description": "", "score": None, "error": "boom"}],
+            summary=summary(words=300),
+        )
+
+        self.assertIn('<details class="note" open>', html)
+        self.assertIn(
+            "A detector could not score this text, so the score is incomplete.", html
+        )
+
+    def test_disagreement_opens_note_with_reason(self):
+        html = self.render(
+            results=[
+                {"name": "Detector A", "description": "", "score": 10.0, "error": None},
+                {"name": "Detector B", "description": "", "score": 80.0, "error": None},
+            ],
+            summary=summary(words=300, agree=False, spread=70.0),
+        )
+
+        self.assertIn('<details class="note" open>', html)
+        self.assertIn(
+            "The detectors disagree, so treat this score with extra care.", html
+        )
 
     def test_score_bar_is_labelled_for_screen_readers(self):
         html = self.render(

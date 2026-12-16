@@ -1,0 +1,15 @@
+title = "ClassCheck gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders and fake test/CI values (see docs/SECRET_SCAN.md)"
+paths = [
+    '''tests/''',
+    '''\.env\.example$''',
+]
+regexes = [
+    '''user:pass@''',
+    '''db\.example\.com''',
+]

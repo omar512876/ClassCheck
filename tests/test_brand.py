@@ -90,38 +90,44 @@ class MascotMacroTests(unittest.TestCase):
         self.assertIn("Add one", html)
 
 
-class ResultsCautionTests(unittest.TestCase):
+class ResultsAccuracyNoteTests(unittest.TestCase):
     def render_results(self, **context):
         with project_app.app.test_request_context("/"):
             template = project_app.app.jinja_env.get_template("results.html")
             return template.render(**context)
 
-    def test_caution_mascot_shows_on_detector_error(self):
+    def test_accuracy_note_opens_on_detector_error(self):
         html = self.render_results(
             results=[{"name": "A", "description": "", "score": None, "error": "boom"}],
             custom_results=[],
             summary=summary(average=None, band=None, headline=None, action=None, confidence=None),
         )
-        self.assertIn("mascot mascot--caution", html)
-        self.assertIn("could not read one of the detectors", html)
+        self.assertIn('<details class="note" open>', html)
+        self.assertIn(
+            "A detector could not score this text, so the score is incomplete.", html
+        )
+        self.assertNotIn("mascot--caution", html)
 
-    def test_caution_mascot_shows_on_very_short_text(self):
+    def test_accuracy_note_opens_on_very_short_text(self):
         html = self.render_results(
             results=[{"name": "A", "description": "", "score": 50.0, "error": None}],
             custom_results=[],
             summary=summary(words=12),
         )
-        self.assertIn("mascot mascot--caution", html)
-        self.assertIn("Checky needs a bit more text to be useful.", html)
+        self.assertIn('<details class="note" open>', html)
+        self.assertIn("This text is short, so the score is unreliable.", html)
+        self.assertNotIn("mascot--caution", html)
 
-    def test_no_caution_mascot_on_a_clean_result(self):
+    def test_accuracy_note_stays_collapsed_on_a_clean_result(self):
         html = self.render_results(
             results=[{"name": "A", "description": "", "score": 50.0, "error": None}],
             custom_results=[],
             summary=summary(words=300),
         )
+        self.assertIn('<details class="note">', html)
+        self.assertNotIn('<details class="note" open>', html)
+        self.assertNotIn("note-reason", html)
         self.assertNotIn("mascot--caution", html)
-        self.assertNotIn("needs a bit more text", html)
 
 
 if __name__ == "__main__":

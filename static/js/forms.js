@@ -106,4 +106,26 @@
     updateConfirmButton();
   });
 
+  // One-time accuracy notice banner (private edition): show it above the
+  // first scan form until the user acknowledges it (localStorage only).
+  var accuracyBanner = document.getElementById("accuracy-notice-banner");
+  var accuracyAck = document.getElementById("accuracy-notice-ack");
+  if (accuracyBanner && accuracyAck) {
+    var acknowledged = false;
+    try {
+      acknowledged = window.localStorage.getItem("notice_ack_v1") === "1";
+    } catch (error) {
+      acknowledged = false;
+    }
+    if (!acknowledged) accuracyBanner.hidden = false;
+    accuracyAck.addEventListener("click", function () {
+      try {
+        window.localStorage.setItem("notice_ack_v1", "1");
+      } catch (error) {
+        // Storage unavailable: just hide the banner for this page view.
+      }
+      accuracyBanner.hidden = true;
+    });
+  }
+
 })();

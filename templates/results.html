@@ -1,6 +1,5 @@
 {% extends "layout.html" %}
 {% from "_components.html" import verdict, detector_rows, how_to_read %}
-{% from "_mascot.html" import mascot %}
 
 {% block title %}{{ t('results.title') }}{% endblock %}
 
@@ -13,20 +12,29 @@
     </div>
 
     {{ verdict(summary) }}
-    {{ detector_rows(results) }}
-    {% if custom_results %}
-        {{ detector_rows(custom_results, t('detectors.your_detectors'), "your-detectors-title") }}
-    {% endif %}
 
     {% set all_results = (results or []) + (custom_results or []) %}
     {% set has_detector_error = (all_results | selectattr('error') | list) | length > 0 %}
     {% set word_count = (summary or {}).get('words') %}
-    {% set is_short_text = word_count is not none and word_count < 20 %}
-    {% if is_short_text or has_detector_error %}
-        <section class="card mascot-note" aria-labelledby="checky-note-title" data-reveal style="--i:3">
-            {{ mascot('caution', 110) }}
-            <p id="checky-note-title">{% if is_short_text %}{{ t('results.caution_short') }}{% else %}{{ t('results.caution_error') }}{% endif %}</p>
-        </section>
+    {% set is_short_text = word_count is not none and word_count < 150 %}
+    {% set detectors_disagree = (summary or {}).get('agree') is false %}
+    {% set note_open = is_short_text or has_detector_error or detectors_disagree %}
+    <details class="note"{% if note_open %} open{% endif %}>
+        <summary>{{ t('notice.summary') }}</summary>
+        {% if note_open %}
+            <p class="note-reason">{% if is_short_text %}{{ t('notice.reason_short') }}{% elif has_detector_error %}{{ t('notice.reason_error') }}{% else %}{{ t('notice.reason_disagree') }}{% endif %}</p>
+        {% endif %}
+        <p>{{ t('footer.caution') }}</p>
+        <ul>
+            <li>{{ t('notice.b1') }}</li>
+            <li>{{ t('notice.b2') }}</li>
+            <li>{{ t('notice.b3') }}</li>
+        </ul>
+    </details>
+
+    {{ detector_rows(results) }}
+    {% if custom_results %}
+        {{ detector_rows(custom_results, t('detectors.your_detectors'), "your-detectors-title") }}
     {% endif %}
 
     {{ how_to_read() }}
