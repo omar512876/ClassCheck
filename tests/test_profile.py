@@ -68,7 +68,7 @@ class ProfileRouteTests(unittest.TestCase):
         ):
             response = self.client.post(
                 "/profile/password-reset",
-                data={"csrf_token": token},
+                data={"csrf_token": token, "confirm_password_reset": "yes"},
             )
 
         self.assertEqual(response.status_code, 302)
@@ -78,6 +78,40 @@ class ProfileRouteTests(unittest.TestCase):
             {"email": "teacher@example.com"},
             redirect_to="https://example.test/password-reset",
         )
+
+    def test_password_reset_email_requires_confirmation_checkbox(self):
+        token = self.csrf_token()
+        with (
+            patch.object(project_app, "query", return_value=[self.teacher]),
+            patch.object(project_app, "auth_request") as auth_request,
+        ):
+            response = self.client.post(
+                "/profile/password-reset",
+                data={"csrf_token": token},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/profile")
+        auth_request.assert_not_called()
+
+    def test_sign_out_requires_confirmation_checkbox(self):
+        token = self.csrf_token()
+        response = self.client.post("/logout", data={"csrf_token": token})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/profile")
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_id"], 17)
+
+        response = self.client.post(
+            "/logout",
+            data={"csrf_token": token, "confirm_logout": "yes"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/")
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
 
     def test_password_reset_callback_updates_password_with_verified_token(self):
         response = self.client.get(
@@ -163,6 +197,34 @@ class ProfileRouteTests(unittest.TestCase):
         delete_auth_user.assert_not_called()
         execute_many.assert_not_called()
 
+    def test_delete_requires_typing_the_username_exactly(self):
+        token = self.csrf_token()
+        with (
+            patch.object(project_app, "query", return_value=[self.teacher]),
+            patch.object(project_app, "delete_auth_user") as delete_auth_user,
+            patch.object(project_app, "execute_many") as execute_many,
+        ):
+            wrong = self.client.post(
+                "/profile/delete",
+                data={
+                    "csrf_token": token,
+                    "confirm_delete": "yes",
+                    "confirm_username": "wrong name",
+                },
+            )
+            missing = self.client.post(
+                "/profile/delete",
+                data={"csrf_token": token, "confirm_delete": "yes"},
+            )
+
+        for response in (wrong, missing):
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.location, "/profile")
+        delete_auth_user.assert_not_called()
+        execute_many.assert_not_called()
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_id"], 17)
+
     def test_delete_removes_supabase_user_then_local_account_data(self):
         token = self.csrf_token()
         operations = []
@@ -180,7 +242,11 @@ class ProfileRouteTests(unittest.TestCase):
         ):
             response = self.client.post(
                 "/profile/delete",
-                data={"csrf_token": token, "confirm_delete": "yes"},
+                data={
+                    "csrf_token": token,
+                    "confirm_delete": "yes",
+                    "confirm_username": self.teacher["name"],
+                },
             )
 
         self.assertEqual(response.status_code, 302)
@@ -209,7 +275,11 @@ class ProfileRouteTests(unittest.TestCase):
         ):
             response = self.client.post(
                 "/profile/delete",
-                data={"csrf_token": token, "confirm_delete": "yes"},
+                data={
+                    "csrf_token": token,
+                    "confirm_delete": "yes",
+                    "confirm_username": self.teacher["name"],
+                },
             )
 
         self.assertEqual(response.status_code, 302)
@@ -229,7 +299,11 @@ class ProfileRouteTests(unittest.TestCase):
         ):
             response = self.client.post(
                 "/profile/delete",
-                data={"csrf_token": token, "confirm_delete": "yes"},
+                data={
+                    "csrf_token": token,
+                    "confirm_delete": "yes",
+                    "confirm_username": self.teacher["name"],
+                },
             )
 
         self.assertEqual(response.status_code, 503)

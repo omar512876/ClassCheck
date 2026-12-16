@@ -312,13 +312,13 @@ class ResendConfirmationTests(unittest.TestCase):
 
 
 class LoginRecoveryLinksTests(unittest.TestCase):
-    def test_login_page_links_to_forgot_password_and_resend(self):
+    def test_login_page_links_to_forgot_password_but_not_resend(self):
         html = project_app.app.test_client().get("/login").get_data(as_text=True)
 
         self.assertIn('href="/forgot-password"', html)
-        self.assertIn('href="/resend"', html)
         self.assertIn(i18n.translate("en", "auth.forgot_link"), html)
-        self.assertIn(i18n.translate("en", "auth.resend_link"), html)
+        self.assertNotIn('href="/resend"', html)
+        self.assertNotIn("Resend confirmation email", html)
 
 
 if __name__ == "__main__":

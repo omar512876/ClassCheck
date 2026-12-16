@@ -34,7 +34,7 @@
         <button class="button" type="submit">{{ t('auth.login_title') }}</button>
     </form>
 
-    <p class="auth-switch"><a href="{{ url_for('forgot_password') }}">{{ t('auth.forgot_link') }}</a> &middot; <a href="{{ url_for('resend_confirmation') }}">{{ t('auth.resend_link') }}</a></p>
+    <p class="auth-switch"><a href="{{ url_for('forgot_password') }}">{{ t('auth.forgot_link') }}</a></p>
 
     <p class="auth-switch">{{ t('auth.need_account') }} <a href="{{ url_for('register') }}">{{ t('nav.register') }}</a></p>
 {% endblock %}

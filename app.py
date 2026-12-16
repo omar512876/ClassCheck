@@ -688,6 +688,9 @@ def resend_confirmation():
 @app.route("/logout", methods=["POST"])
 def logout():
     """Log user out"""
+    if request.form.get("confirm_logout") != "yes":
+        flash(i18n.t("profile.confirm_sign_out_required"))
+        return redirect("/profile")
 
     # Forget any user_id
     session.clear()
@@ -781,6 +784,10 @@ def reset_password():
         session.clear()
         return apology(i18n.t("msg.profile_not_found"), 404)
 
+    if request.form.get("confirm_password_reset") != "yes":
+        flash(i18n.t("profile.confirm_password_reset_required"))
+        return redirect("/profile")
+
     app_base_url = app.config["APP_BASE_URL"]
     if not app_base_url:
         return auth_error_response(
@@ -843,13 +850,18 @@ def complete_password_reset():
 @login_required
 def delete_account():
     if request.form.get("confirm_delete") != "yes":
-        flash("Confirm account deletion before continuing.")
+        flash(i18n.t("profile.confirm_delete_required"))
         return redirect("/profile")
 
     teacher = get_signed_in_teacher()
     if teacher is None:
         session.clear()
         return apology(i18n.t("msg.profile_not_found"), 404)
+
+    typed_username = (request.form.get("confirm_username") or "").strip()
+    if typed_username != (teacher.get("name") or ""):
+        flash(i18n.t("profile.confirm_delete_required"))
+        return redirect("/profile")
 
     try:
         supabase_user_id = str(uuid.UUID(str(teacher["supabase_user_id"])))
