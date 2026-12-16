@@ -18,6 +18,8 @@ app.jinja_env.globals["is_rtl"] = False
 app.add_url_rule("/", endpoint="dashboard", view_func=lambda: "")
 app.add_url_rule("/login", endpoint="login", view_func=lambda: "")
 app.add_url_rule("/register", endpoint="register", view_func=lambda: "")
+app.add_url_rule("/forgot-password", endpoint="forgot_password", view_func=lambda: "")
+app.add_url_rule("/resend", endpoint="resend_confirmation", view_func=lambda: "")
 
 
 class AuthErrorResponseTests(unittest.TestCase):

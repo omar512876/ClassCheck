@@ -119,6 +119,38 @@ class SupabaseAuthTests(unittest.TestCase):
             "SUPABASE_ANON_KEY": "public-test-key",
         },
     )
+    @patch("supabase_auth.urlopen")
+    def test_resend_request_targets_the_signup_callback(self, urlopen):
+        response = unittest.mock.Mock()
+        response.__enter__ = unittest.mock.Mock(return_value=response)
+        response.__exit__ = unittest.mock.Mock(return_value=False)
+        response.read.return_value = b"{}"
+        urlopen.return_value = response
+
+        auth_request(
+            "resend",
+            {"type": "signup", "email": "teacher@example.com"},
+            redirect_to="https://app.example.com/login",
+        )
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(
+            request.full_url,
+            "https://example.supabase.co/auth/v1/resend"
+            "?redirect_to=https%3A%2F%2Fapp.example.com%2Flogin",
+        )
+        self.assertEqual(
+            json.loads(request.data),
+            {"type": "signup", "email": "teacher@example.com"},
+        )
+
+    @patch.dict(
+        os.environ,
+        {
+            "SUPABASE_URL": "https://example.supabase.co",
+            "SUPABASE_ANON_KEY": "public-test-key",
+        },
+    )
     def test_signup_rejects_non_https_redirect_urls(self):
         with self.assertRaises(SupabaseAuthError) as raised:
             auth_request("signup", {}, redirect_to="http://attacker.example")

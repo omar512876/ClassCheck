@@ -96,12 +96,13 @@ def auth_request(endpoint, payload, redirect_to=None):
         "signup",
         "token?grant_type=password",
         "recover",
+        "resend",
         "verify",
     ):
         raise ValueError("Unsupported Supabase Auth endpoint")
     if redirect_to is not None:
-        if endpoint not in ("signup", "recover"):
-            raise ValueError("Redirect URLs are only supported for signup and recovery")
+        if endpoint not in ("signup", "recover", "resend"):
+            raise ValueError("Redirect URLs are only supported for signup, recovery and resend")
         if not isinstance(redirect_to, str):
             raise SupabaseAuthError("invalid_configuration")
         try:

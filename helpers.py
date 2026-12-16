@@ -137,6 +137,8 @@ def auth_error_response(error, operation):
         return apology(t("supabase.create_failed"), 502)
     if operation == "password_reset":
         return apology(t("supabase.reset_email_failed"), 502)
+    if operation == "resend_confirmation":
+        return apology(t("supabase.resend_failed"), 502)
     if operation == "delete_account":
         return apology(t("supabase.delete_failed"), 502)
     return apology(t("supabase.login_failed"), 502)

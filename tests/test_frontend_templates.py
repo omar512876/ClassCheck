@@ -22,6 +22,8 @@ for endpoint, rule in (
     ("dashboard", "/"),
     ("login", "/login"),
     ("register", "/register"),
+    ("forgot_password", "/forgot-password"),
+    ("resend_confirmation", "/resend"),
     ("logout", "/logout"),
     ("profile", "/profile"),
     ("reset_password", "/profile/password-reset"),
