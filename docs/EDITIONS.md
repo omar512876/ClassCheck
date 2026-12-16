@@ -117,5 +117,110 @@ every deliberate difference is listed under *Deviations* below.
 
 ## Deviations (public edition vs this repo)
 
-Filled in after the public edition is built; see the generator notes in
-`docs/SPLIT_RUNBOOK.md`.
+Generated from the actual file diff: 55 removed, 26 modified, 10 added in the public edition.
+
+### Removed in the public edition
+
+| File | Reason |
+|---|---|
+| `.github/copilot-instructions.md` | Private-only feature/module. |
+| `.github/workflows/build.yml` | Private-only feature/module. |
+| `.gitleaks.toml` | Private-only documentation/config. |
+| `.vscode/settings.json` | Private-only feature/module. |
+| `DEPLOY.md` | Private-only documentation/config. |
+| `NOTICE.md` | Private-only documentation/config. |
+| `analysis_runs.py` | Private-only feature/module. |
+| `assignments.py` | Private-only feature/module. |
+| `detector_settings.py` | Private-only feature/module. |
+| `docs/EDITIONS.md` | Private-only documentation/config. |
+| `docs/SECRET_SCAN.md` | Private-only documentation/config. |
+| `docs/SPLIT_RUNBOOK.md` | Private-only documentation/config. |
+| `docs/images/login.png` | Private-only documentation/config. |
+| `docs/images/quick-check.png` | Private-only documentation/config. |
+| `images.py` | Private-only feature/module. |
+| `migrations/001_assignments.sql` | Private database schema; the public edition needs no database. |
+| `migrations/002_api_detectors.sql` | Private database schema; the public edition needs no database. |
+| `migrations/002_temporary_ocr.sql` | Private database schema; the public edition needs no database. |
+| `migrations/003_reports.sql` | Private database schema; the public edition needs no database. |
+| `migrations/004_onboarding_appearance.sql` | Private database schema; the public edition needs no database. |
+| `ocr.py` | Private-only feature/module. |
+| `reporting.py` | Private-only feature/module. |
+| `reports.py` | Private-only feature/module. |
+| `rollups.py` | Private-only feature/module. |
+| `scripts/backfill_analysis_runs.py` | Private-only feature/module. |
+| `scripts/seed_demo_reports.py` | Private-only feature/module. |
+| `static/img/logo-mark.svg` | Private brand/mascot asset. |
+| `static/img/logo.svg` | Private brand/mascot asset. |
+| `static/img/mascot-caution.svg` | Private brand/mascot asset. |
+| `static/img/mascot-thinking.svg` | Private brand/mascot asset. |
+| `static/img/mascot.svg` | Private brand/mascot asset. |
+| `static/js/reports.js` | Private-only feature/module. |
+| `templates/BRAND_GUIDE.md` | Template for a removed private feature. |
+| `templates/PAGE_DESIGN_GUIDE.md` | Template for a removed private feature. |
+| `templates/add_classroom.html` | Template for a removed private feature. |
+| `templates/add_students.html` | Template for a removed private feature. |
+| `templates/assignment_detail.html` | Template for a removed private feature. |
+| `templates/assignment_new.html` | Template for a removed private feature. |
+| `templates/assignment_report.html` | Template for a removed private feature. |
+| `templates/assignments.html` | Template for a removed private feature. |
+| `templates/capture.html` | Template for a removed private feature. |
+| `templates/classroom_detail.html` | Template for a removed private feature. |
+| `templates/dashboard.html` | Template for a removed private feature. |
+| `templates/detector_edit.html` | Template for a removed private feature. |
+| `templates/detector_settings.html` | Template for a removed private feature. |
+| `templates/report_frozen.html` | Template for a removed private feature. |
+| `templates/reports.html` | Template for a removed private feature. |
+| `templates/reports_index.html` | Template for a removed private feature. |
+| `templates/student_report.html` | Template for a removed private feature. |
+| `tests/test_assignments.py` | Tests for a removed private feature. |
+| `tests/test_brand.py` | Tests for a removed private feature. |
+| `tests/test_classroom_detail.py` | Tests for a removed private feature. |
+| `tests/test_detector_settings.py` | Tests for a removed private feature. |
+| `tests/test_ocr.py` | Tests for a removed private feature. |
+| `tests/test_reports.py` | Tests for a removed private feature. |
+
+### Modified in the public edition
+
+| File | Reason |
+|---|---|
+| `.env.example` | Placeholders for LLM judge, plugin flag and optional-auth variables; no private values. |
+| `Dockerfile` | Tesseract packages removed (no OCR pipeline). |
+| `LICENSE` | Restored MIT text (the private edition is all-rights-reserved; see NOTICE.md). |
+| `README.md` | Rewritten for developers (quick start, BYO AI, plugins, limitations). |
+| `app.py` | Classroom/assignment/report routes removed; analyze gated on optional auth; judge and plugins wired into DETECTORS; `python app.py` entry point; production-env check reduced to SECRET_KEY. |
+| `i18n.py` | Private-only keys stripped; brand/teacher wording neutralised; analyze.tagline added. |
+| `requirements.txt` | Pillow and pytesseract removed (nothing in the public edition imports them). |
+| `scoring.py` | Verdict wording neutralised (student -> author). |
+| `static/img/favicon.svg` | Replaced with the two-rings public favicon. |
+| `static/js/forms.js` | Private notice-banner code removed; confirmation dialogs kept. |
+| `static/styles.css` | Plain Lab tokens (light and dark), --radius/--shadow tokens; hand-drawn radius, hard shadows, rotations, paper texture and mascot animation removed; .hl is plain bold. |
+| `templates/_components.html` | Detector notes (judge/plugin reasons) are rendered. |
+| `templates/_mascot.html` | Stub: macro signatures kept, mascot renders nothing; empty_state without artwork. |
+| `templates/analyze.html` | Custom-detector picker and private first-use banner removed; home tagline added. |
+| `templates/layout.html` | Web fonts removed; two-rings mark + wordmark; nav reduced to the check page (login/register only when auth is enabled); footer signature line. |
+| `templates/profile.html` | Custom-detector settings section removed. |
+| `templates/results.html` | Separate custom-detector rows removed (judge/plugins appear as regular results). |
+| `tests/test_accuracy_notice.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_analyze_results.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_deploy.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_frontend_templates.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_helpers_auth.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_motion.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_onboarding.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_profile.py` | Adapted to removed features, the public brand and optional auth. |
+| `tests/test_security_controls.py` | Adapted to removed features, the public brand and optional auth. |
+
+### Added in the public edition
+
+| File | Reason |
+|---|---|
+| `.github/workflows/ci.yml` | New: test + Docker build CI (never pushes). |
+| `detectors/llm_judge.py` | New: environment-configured LLM judge detector (experimental). |
+| `docs/self-hosting.md` | New: generic self-hosting notes. |
+| `plugin_loader.py` | New: local plugin discovery and result adapter. |
+| `plugins/example_plugin.py` | New: example plugin. |
+| `static/img/mark.svg` | New: two-rings public mark. |
+| `templates/DESIGN_GUIDE.md` | New: Plain Lab style guide. |
+| `tests/test_llm_judge.py` | New: mocked-HTTP tests for the LLM judge. |
+| `tests/test_no_private_brand.py` | New: forbidden-strings scan for private brand leakage. |
+| `tests/test_plugins.py` | New: plugin discovery tests (valid/invalid/crashing). |
