@@ -136,7 +136,14 @@ class FrontendTemplateTests(unittest.TestCase):
         self.assertIn('name="confirm_logout"', html)
         self.assertIn('name="confirm_password_reset"', html)
         self.assertIn('name="confirm_username"', html)
-        self.assertEqual(html.count("data-confirm-checkbox"), 3)
+        self.assertEqual(html.count("data-confirm-form"), 3)
+        self.assertEqual(html.count("<dialog"), 3)
+        self.assertIn("Are you sure you want to sign out?", html)
+        self.assertIn(
+            "Are you sure you want us to email you a password reset link?", html
+        )
+        self.assertIn("I understand that deleting my account is permanent.", html)
+        self.assertIn("Type your username (Teacher Name) to confirm", html)
         self.assertNotIn("data-delete-confirm", html)
         self.assertNotIn("End your current session on this device.", html)
         self.assertNotIn("Password and account actions that need extra care.", html)
@@ -173,6 +180,14 @@ class FrontendTemplateTests(unittest.TestCase):
         self.assertNotIn('href="/profile">Account</a>', html)
         self.assertNotIn('href="/settings/detectors"', html)
         self.assertNotIn('action="/logout"', html)
+
+    def test_forms_js_opens_confirmation_dialogs_instead_of_submitting(self):
+        js = (ROOT / "static" / "js" / "forms.js").read_text(encoding="utf-8")
+
+        self.assertIn("data-confirm-form", js)
+        self.assertIn("showModal", js)
+        self.assertIn("data-confirm-submit", js)
+        self.assertNotIn("window.confirm", js)
 
     def test_password_reset_template_posts_token_with_csrf(self):
         html = self.render(

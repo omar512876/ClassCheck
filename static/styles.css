@@ -702,6 +702,23 @@ form.form-paper > .button--full { justify-self: stretch; }
 .account-subsection .muted { margin: 0; }
 .account-subsection form { margin: 0; }
 .profile-detectors-link { margin: 0; }
+
+/* Confirmation pop-outs (sign out / password reset email / delete account). */
+.confirm-dialog {
+    width: min(92vw, 24rem);
+    padding: 1.5rem;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+}
+.confirm-dialog--danger { border-color: var(--high); box-shadow: 4px 4px 0 var(--high); }
+.confirm-dialog::backdrop { background: rgb(51 47 42 / 45%); }
+.confirm-dialog h2 { margin: 0 0 0.5rem; font-size: 1.4rem; text-align: left; }
+.confirm-dialog .confirm-action, .confirm-dialog .confirm-delete { margin-bottom: 0.75rem; }
+.confirm-dialog-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
+.button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 .account-warning { margin: 0; font-weight: 700; }
 .confirm-action, .confirm-delete { display: flex; align-items: flex-start; gap: 0.65rem; margin: 0.5rem 0 1rem; }
 .confirm-action input, .confirm-delete input { width: 1.2rem; height: 1.2rem; margin: 0.25rem 0 0; flex: none; }

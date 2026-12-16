@@ -53,20 +53,57 @@
     });
   });
 
-  // Forms marked data-confirm-checkbox keep their submit button disabled
-  // until the confirmation checkbox is ticked. The checkbox is also
-  // required in the HTML and re-checked on the server.
-  document.querySelectorAll("form[data-confirm-checkbox]").forEach(function (form) {
-    var checkbox = form.querySelector('input[type="checkbox"][required]');
-    var button = form.querySelector('button[type="submit"]');
-    if (!checkbox || !button) return;
+  // Forms marked data-confirm-form open a confirmation pop-out (a native
+  // <dialog>) instead of submitting straight away. Confirming inside the
+  // pop-out submits the form; the confirmation is re-checked on the server.
+  document.querySelectorAll("form[data-confirm-form]").forEach(function (form) {
+    var dialog = form.querySelector("dialog.confirm-dialog");
+    var confirmButton = form.querySelector("[data-confirm-submit]");
+    var checkbox = form.querySelector('input[type="checkbox"]');
+    if (!dialog || !confirmButton || !checkbox || typeof dialog.showModal !== "function") return;
 
-    function updateButton() {
-      button.disabled = !checkbox.checked;
+    var usernameInput = form.querySelector('input[name="confirm_username"]');
+    var cancelButton = form.querySelector("[data-dialog-cancel]");
+
+    function isConfirmed() {
+      if (!checkbox.checked) return false;
+      if (usernameInput) {
+        return usernameInput.value === usernameInput.dataset.expectedUsername;
+      }
+      return true;
     }
 
-    checkbox.addEventListener("change", updateButton);
-    updateButton();
+    function updateConfirmButton() {
+      confirmButton.disabled = !isConfirmed();
+    }
+
+    checkbox.addEventListener("change", updateConfirmButton);
+    if (usernameInput) {
+      usernameInput.addEventListener("input", updateConfirmButton);
+    }
+    if (cancelButton) {
+      cancelButton.addEventListener("click", function () {
+        dialog.close();
+      });
+    }
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    confirmButton.addEventListener("click", function () {
+      form.dataset.confirmed = "yes";
+    });
+    form.addEventListener("submit", function (event) {
+      if (form.dataset.confirmed === "yes") return;
+      if (dialog.open && isConfirmed()) {
+        form.dataset.confirmed = "yes";
+        return;
+      }
+      event.preventDefault();
+      updateConfirmButton();
+      if (!dialog.open) dialog.showModal();
+      if (cancelButton) cancelButton.focus();
+    });
+    updateConfirmButton();
   });
 
 })();
