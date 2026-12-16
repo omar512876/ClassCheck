@@ -135,14 +135,36 @@ class FrontendTemplateTests(unittest.TestCase):
         self.assertIn('name="confirm_delete"', html)
         self.assertIn('action="/logout" method="post"', html)
         self.assertEqual(html.count('name="csrf_token"'), 4)
+        self.assertIn('href="/settings/detectors"', html)
+        self.assertIn('id="danger-title"', html)
+        self.assertIn("account-dangerzone", html)
 
-    def test_signed_in_navigation_has_account_and_detector_links_without_logout_form(self):
+        # Account order: info, detectors, appearance, language, sign out,
+        # then the danger zone holding password security and account deletion.
+        account_order = [
+            html.index(marker)
+            for marker in (
+                'id="account-name"',
+                'id="detectors-title"',
+                'id="appearance-title"',
+                'id="language-title"',
+                'id="logout-title"',
+                'id="danger-title"',
+                'id="password-title"',
+                'id="delete-title"',
+            )
+        ]
+        self.assertEqual(account_order, sorted(account_order))
+
+    def test_signed_in_navigation_has_profile_icon_without_logout_form(self):
         with app.test_request_context("/"):
             session["user_id"] = 12
             html = render_template("layout.html")
 
-        self.assertIn('href="/profile">Account</a>', html)
-        self.assertIn('href="/settings/detectors">Your detectors</a>', html)
+        self.assertIn('class="profile-icon" href="/profile"', html)
+        self.assertIn('aria-label="Account"', html)
+        self.assertNotIn('href="/profile">Account</a>', html)
+        self.assertNotIn('href="/settings/detectors"', html)
         self.assertNotIn('action="/logout"', html)
 
     def test_password_reset_template_posts_token_with_csrf(self):

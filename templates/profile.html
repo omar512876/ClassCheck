@@ -17,32 +17,10 @@
         </div>
     </section>
 
-    <section class="card account-section" aria-labelledby="logout-title">
-        <h2 id="logout-title" class="section-title">{{ t('profile.sign_out_title') }}</h2>
-        <p class="muted">{{ t('profile.sign_out_text') }}</p>
-        <form action="{{ url_for('logout') }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button button--secondary" type="submit">{{ t('profile.log_out') }}</button>
-        </form>
-    </section>
-
-    <section class="card account-section" aria-labelledby="password-title">
-        <h2 id="password-title" class="section-title">{{ t('profile.password_title') }}</h2>
-        <p class="muted">{{ t('profile.password_text') }}</p>
-        <form action="{{ url_for('reset_password') }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button button--secondary" type="submit">{{ t('profile.send_reset') }}</button>
-        </form>
-    </section>
-
-    <section class="card account-section" aria-labelledby="language-title">
-        <h2 id="language-title" class="section-title">{{ t('profile.language_title') }}</h2>
-        <p class="muted">{{ t('profile.language_text') }}</p>
-        <span class="lang-switch" role="group" aria-label="{{ t('nav.language_aria') }}">
-            <a href="{{ url_for('profile') }}?lang=en" class="lang-switch__link" {% if current_lang == 'en' %}aria-current="true"{% endif %}>EN</a>
-            <a href="{{ url_for('profile') }}?lang=fr" class="lang-switch__link" {% if current_lang == 'fr' %}aria-current="true"{% endif %}>FR</a>
-            <a href="{{ url_for('profile') }}?lang=ar" class="lang-switch__link" {% if current_lang == 'ar' %}aria-current="true"{% endif %}>عربي</a>
-        </span>
+    <section class="card account-section" aria-labelledby="detectors-title">
+        <h2 id="detectors-title" class="section-title">{{ t('profile.detectors_title') }}</h2>
+        <p class="muted">{{ t('profile.detectors_text') }}</p>
+        <p class="profile-detectors-link"><a class="button button--secondary" href="{{ url_for('detector_settings.index') }}">{{ t('nav.detectors') }}</a></p>
     </section>
 
     <section class="card account-section" aria-labelledby="appearance-title">
@@ -74,17 +52,50 @@
         <p class="field-hint">{{ t('profile.appearance_hint') }}</p>
     </section>
 
-    <section class="card account-section account-danger" aria-labelledby="delete-title">
-        <h2 id="delete-title" class="section-title">{{ t('profile.delete_title') }}</h2>
-        <p class="account-warning">{{ t('profile.delete_warning') }}</p>
-        <form action="{{ url_for('delete_account') }}" method="post" data-delete-confirm="{{ t('profile.delete_confirm_prompt') }}">
+    <section class="card account-section" aria-labelledby="language-title">
+        <h2 id="language-title" class="section-title">{{ t('profile.language_title') }}</h2>
+        <p class="muted">{{ t('profile.language_text') }}</p>
+        <span class="lang-switch" role="group" aria-label="{{ t('nav.language_aria') }}">
+            <a href="{{ url_for('profile') }}?lang=en" class="lang-switch__link" {% if current_lang == 'en' %}aria-current="true"{% endif %}>EN</a>
+            <a href="{{ url_for('profile') }}?lang=fr" class="lang-switch__link" {% if current_lang == 'fr' %}aria-current="true"{% endif %}>FR</a>
+            <a href="{{ url_for('profile') }}?lang=ar" class="lang-switch__link" {% if current_lang == 'ar' %}aria-current="true"{% endif %}>عربي</a>
+        </span>
+    </section>
+
+    <section class="card account-section" aria-labelledby="logout-title">
+        <h2 id="logout-title" class="section-title">{{ t('profile.sign_out_title') }}</h2>
+        <p class="muted">{{ t('profile.sign_out_text') }}</p>
+        <form action="{{ url_for('logout') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="confirm-delete">
-                <input id="confirm-delete" name="confirm_delete" type="checkbox" value="yes" required>
-                <label for="confirm-delete">{{ t('profile.delete_confirm_label') }}</label>
-            </div>
-            <button class="button button--danger" type="submit">{{ t('profile.delete_button') }}</button>
+            <button class="button button--secondary" type="submit">{{ t('profile.log_out') }}</button>
         </form>
+    </section>
+
+    <section class="card account-danger account-dangerzone" aria-labelledby="danger-title">
+        <h2 id="danger-title" class="section-title">{{ t('profile.danger_title') }}</h2>
+        <p class="muted">{{ t('profile.danger_text') }}</p>
+
+        <div class="account-subsection" aria-labelledby="password-title">
+            <h3 id="password-title" class="subsection-title">{{ t('profile.password_title') }}</h3>
+            <p class="muted">{{ t('profile.password_text') }}</p>
+            <form action="{{ url_for('reset_password') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button--secondary" type="submit">{{ t('profile.send_reset') }}</button>
+            </form>
+        </div>
+
+        <div class="account-subsection" aria-labelledby="delete-title">
+            <h3 id="delete-title" class="subsection-title">{{ t('profile.delete_title') }}</h3>
+            <p class="account-warning">{{ t('profile.delete_warning') }}</p>
+            <form action="{{ url_for('delete_account') }}" method="post" data-delete-confirm="{{ t('profile.delete_confirm_prompt') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="confirm-delete">
+                    <input id="confirm-delete" name="confirm_delete" type="checkbox" value="yes" required>
+                    <label for="confirm-delete">{{ t('profile.delete_confirm_label') }}</label>
+                </div>
+                <button class="button button--danger" type="submit">{{ t('profile.delete_button') }}</button>
+            </form>
+        </div>
     </section>
 
     <p class="profile-back-link"><a class="back-link" href="{{ url_for('dashboard') }}">{{ t('common.return_to_classrooms') }}</a></p>

@@ -23,13 +23,14 @@
                         <a href="{{ url_for('assignments.index') }}"{% if request.endpoint == 'assignments.index' %} aria-current="page"{% endif %}>{{ t('nav.assignments') }}</a>
                         <a href="{{ url_for('reports.index') }}"{% if request.endpoint == 'reports.index' %} aria-current="page"{% endif %}>{{ t('nav.reports') }}</a>
                         <a href="{{ url_for('analyze') }}"{% if request.endpoint == 'analyze' %} aria-current="page"{% endif %}>{{ t('nav.quick_check') }}</a>
-                        <a href="{{ url_for('detector_settings.index') }}"{% if request.endpoint == 'detector_settings.index' %} aria-current="page"{% endif %}>{{ t('nav.detectors') }}</a>
-                        <a href="{{ url_for('profile') }}"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}>{{ t('nav.account') }}</a>
                     {% else %}
                         <a href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>{{ t('nav.login') }}</a>
                         <a href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} aria-current="page"{% endif %}>{{ t('nav.register') }}</a>
                     {% endif %}
                 </nav>
+                {% if session.get("user_id") %}
+                    <a class="profile-icon" href="{{ url_for('profile') }}" aria-label="{{ t('nav.account') }}" title="{{ t('nav.account') }}"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 19.5c.8-3.4 3.9-5.2 7.5-5.2s6.7 1.8 7.5 5.2"/></svg></a>
+                {% endif %}
             </div>
         </header>
 

@@ -302,9 +302,27 @@ body {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem 1rem;
+    margin-left: auto;
 }
 
 .site-nav form { margin: 0; }
+
+/* Small profile icon at the far top-right of the header (Account page). */
+.profile-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--ink);
+    text-decoration: none;
+}
+.profile-icon:hover { background: var(--primary); color: var(--surface); }
+.profile-icon[aria-current="page"] { background: var(--primary); color: var(--surface); }
+.profile-icon svg { width: 1.4rem; height: 1.4rem; }
 .site-nav-link {
     border: 0;
     padding: 0;
@@ -525,14 +543,16 @@ form.form-paper > .button--full { justify-self: stretch; }
 .error-paper .button { margin-top: 0.6rem; }
 
 .site-nav a:focus-visible,
+.profile-icon:focus-visible,
 .site-nav-link:focus-visible,
 .back-link:focus-visible,
 .button:focus-visible,
 .auth-switch a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 @media (max-width: 40rem) {
-    .site-header-inner { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
-    .site-nav { gap: 0.4rem 0.9rem; }
+    .site-header-inner { flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+    .site-nav { order: 3; flex-basis: 100%; margin-left: 0; gap: 0.4rem 0.9rem; }
+    .profile-icon { order: 2; margin-left: auto; }
     .page-heading--row { align-items: flex-start; flex-direction: column; }
     .page-heading--row .button { align-self: flex-start; }
     .classroom-table { white-space: nowrap; }
@@ -670,6 +690,18 @@ form.form-paper > .button--full { justify-self: stretch; }
 .account-section .section-title { margin: 0; }
 .account-section form { margin: 0; }
 .account-danger { border-color: var(--high); border-style: dashed; }
+.account-dangerzone { display: grid; gap: 1rem; margin-bottom: 1.25rem; }
+.account-dangerzone .section-title { margin: 0; }
+.account-dangerzone .muted { margin: 0; }
+.account-subsection { display: grid; justify-items: start; gap: 0.75rem; }
+.account-subsection + .account-subsection {
+    border-top: 2px dashed var(--line);
+    padding-top: 1.25rem;
+}
+.account-subsection .subsection-title { margin: 0; }
+.account-subsection .muted { margin: 0; }
+.account-subsection form { margin: 0; }
+.profile-detectors-link { margin: 0; }
 .account-warning { margin: 0; font-weight: 700; }
 .confirm-delete { display: flex; align-items: flex-start; gap: 0.65rem; margin: 0.5rem 0 1rem; }
 .confirm-delete input { width: 1.2rem; height: 1.2rem; margin: 0.25rem 0 0; accent-color: var(--high); flex: none; }
@@ -782,6 +814,8 @@ button.button--danger:disabled { opacity: 0.55; cursor: not-allowed; transform: 
     .advanced-settings summary, .how-to-read summary { min-height: 2.75rem; padding: 0.6rem 0.1rem; }
     .account-section form { width: 100%; }
     .account-section form .button { width: 100%; justify-content: center; }
+    .account-dangerzone form { width: 100%; }
+    .account-dangerzone form .button { width: 100%; justify-content: center; }
     .confirm-delete { align-items: center; }
     .confirm-delete input { width: 1.35rem; height: 1.35rem; margin: 0; }
     /* Tables become stacked cards; each cell shows its column name via data-label. */
