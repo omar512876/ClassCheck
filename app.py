@@ -1,5 +1,6 @@
 import os
 import re
+from datetime import timedelta
 import uuid
 from dotenv import load_dotenv
 
@@ -73,7 +74,12 @@ def env_flag(name):
 
 
 # Azure terminates HTTPS; COOKIE_SECURE=1 keeps local http development working.
-app.config["SESSION_COOKIE_SECURE"] = env_flag("COOKIE_SECURE")
+# Production always uses Secure cookies, even if COOKIE_SECURE was forgotten.
+app.config["SESSION_COOKIE_SECURE"] = env_flag("COOKIE_SECURE") or (
+    os.environ.get("APP_ENV", "").strip().lower() == "production"
+)
+# A stolen session cookie must not work forever: cap its lifetime.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=12)
 app.config["APP_BASE_URL"] = os.environ.get("APP_BASE_URL", "").strip().rstrip("/")
 # Uploads need room for the maximum page batch plus multipart overhead; each image
 # has its own 5 MB limit. Plain text/JSON requests are capped at 1 MB below.
@@ -178,6 +184,22 @@ app.jinja_env.globals["t"] = i18n.t
 @app.before_request
 def select_language():
     g.lang = i18n.get_current_language()
+
+
+@app.after_request
+def set_security_headers(response):
+    """Baseline browser hardening on every response."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(self), microphone=(), geolocation=()"
+    )
+    if request.is_secure:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
 
 
 @app.after_request
@@ -582,6 +604,7 @@ def login():
             return apology(i18n.t("supabase.profile_unusable"), 502)
 
         session.clear()
+        session.permanent = True
         session["user_id"] = teacher_id
 
         # A newly confirmed account chooses its palette and font once before
