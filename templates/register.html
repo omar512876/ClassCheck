@@ -30,6 +30,16 @@
             <label for="confirmation">{{ t('auth.confirm_password') }}</label>
             <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required>
         </div>
+        <div class="field-group field-group--check">
+            <input id="consent-terms" name="consent_terms" type="checkbox" value="yes" required>
+            <label for="consent-terms">{{ t('legal.consent_terms') }}
+                (<a href="/terms" target="_blank" rel="noopener">{{ t('footer.terms') }}</a> ·
+                 <a href="/privacy" target="_blank" rel="noopener">{{ t('footer.privacy') }}</a>)</label>
+        </div>
+        <div class="field-group field-group--check">
+            <input id="consent-authority" name="consent_authority" type="checkbox" value="yes" required>
+            <label for="consent-authority">{{ t('legal.consent_authority') }}</label>
+        </div>
         <button class="button button--full" type="submit">{{ t('nav.register') }}</button>
     </form>
 

@@ -104,6 +104,12 @@
             </form>
         </div>
 
+        <div class="account-subsection" aria-labelledby="export-title">
+            <h3 id="export-title" class="subsection-title">{{ t('legal.export_data') }}</h3>
+            <p>{{ t('legal.export_hint') }}</p>
+            <p><a class="button button--secondary" href="{{ url_for('export_my_data') }}">{{ t('legal.export_data') }}</a></p>
+        </div>
+
         <div class="account-subsection" aria-labelledby="delete-title">
             <h3 id="delete-title" class="subsection-title">{{ t('profile.delete_title') }}</h3>
             <p class="account-warning">{{ t('profile.delete_warning') }}</p>

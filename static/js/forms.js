@@ -128,4 +128,19 @@
     });
   }
 
+  // Cookie notice: informational only (no non-essential cookies are set).
+  // Dismissing it is remembered for a year in a preference cookie.
+  var cookieNotice = document.getElementById("cookie-notice");
+  var cookieDismiss = document.getElementById("cookie-notice-dismiss");
+  if (cookieNotice && cookieDismiss) {
+    var seen = document.cookie.split(";").some(function (part) {
+      return part.trim().indexOf("classcheck_cookie_notice=") === 0;
+    });
+    if (!seen) cookieNotice.hidden = false;
+    cookieDismiss.addEventListener("click", function () {
+      document.cookie = "classcheck_cookie_notice=1; max-age=31536000; path=/; samesite=lax";
+      cookieNotice.hidden = true;
+    });
+  }
+
 })();

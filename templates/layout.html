@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">{{ t('legal.skip_to_content') }}</a>
     <div class="site-frame paper-grain">
         <header class="site-header">
             <div class="site-header-inner">
@@ -34,7 +35,7 @@
             </div>
         </header>
 
-        <main class="site-main {% block main_width %}{% endblock %}">
+        <main id="main-content" class="site-main {% block main_width %}{% endblock %}">
             <div class="flash-stack">
                 {% for message in get_flashed_messages() %}
                     <p class="notice rise" style="--i:0" role="status">{{ message }}</p>
@@ -46,8 +47,16 @@
         <footer class="site-footer">
             <div class="site-footer-inner">
                 <a href="{{ url_for('about') }}#limits">{{ t('footer.about_scores') }}</a>
+                <a href="/privacy">{{ t('footer.privacy') }}</a>
+                <a href="/terms">{{ t('footer.terms') }}</a>
+                <a href="/cookies">{{ t('footer.cookies') }}</a>
+                <a href="/accessibility">{{ t('footer.accessibility') }}</a>
             </div>
         </footer>
+    </div>
+    <div id="cookie-notice" class="cookie-notice" role="region" aria-label="{{ t('footer.cookies') }}" hidden>
+        <p>{{ t('legal.cookie_notice') }} <a href="/cookies">{{ t('legal.cookie_notice_link') }}</a>.</p>
+        <button id="cookie-notice-dismiss" class="button" type="button">{{ t('legal.cookie_notice_dismiss') }}</button>
     </div>
     <script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
     {% block scripts %}{% endblock %}
