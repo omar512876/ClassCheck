@@ -910,10 +910,34 @@ button.button--danger:disabled { opacity: 0.55; cursor: not-allowed; transform: 
 .report-strip__cell:disabled { cursor:default; }
 .report-strip__score { font-family:var(--font-display); font-size:1.05rem; font-weight:700; line-height:1; }
 .report-strip__label { font-size:0.62rem; line-height:1.1; text-align:center; color:inherit; opacity:0.9; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px; }
-.report-student-card .matrix-select { display:inline; padding:0; margin:0; border:0; background:transparent; box-shadow:none; text-align:start; color:inherit; font:inherit; font-family:var(--font-display); font-size:1.25rem; font-weight:700; text-decoration:underline; text-decoration-color:transparent; cursor:pointer; width:auto; }
-.report-student-card .matrix-select:hover { color:var(--primary-hover); text-decoration-color:var(--primary); background:transparent; }
+.report-strips-hint { margin:0 0 0.65rem; }
+.report-strips { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:1rem; margin:0 0 1rem; }
+.report-strip-card { display:flex; flex-direction:column; justify-content:space-between; gap:0.55rem; min-width:0; padding:1rem 1.05rem; border:2px solid var(--ink); border-radius:255px 15px 225px 15px / 15px 225px 15px 255px; background:var(--surface); box-shadow:4px 4px 0 #F1E6CF; color:inherit; text-align:start; }
+.report-strip-card__top { display:flex; justify-content:space-between; align-items:flex-start; gap:0.6rem; }
+.report-strip-card__name { margin:0; font-family:var(--font-display); font-size:1.25rem; line-height:1.15; }
+.report-strip-card__meta { margin:0.15rem 0 0; color:var(--muted); font-size:0.92rem; }
+.report-strip-card__canvas { display:block; width:100%; margin:0; padding:0.45rem 0.35rem 0.2rem; border:1.5px solid var(--line-strong); border-radius:10px; background:#FCF8EE; color:var(--ink); box-shadow:none; cursor:pointer; }
+.report-strip-card__canvas:hover { background:#FFF9EC; }
+.report-strip-card__canvas:focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
+.report-strip-svg { display:block; width:100%; height:auto; }
+.strip-axis { stroke:#DCCEB2; stroke-width:1; }
+.strip-axis-label { fill:var(--muted); font-family:"Patrick Hand", system-ui, sans-serif; font-size:10px; }
+.strip-band { fill:#FFE89E; fill-opacity:0.72; stroke:#D8C06A; stroke-width:1.5; stroke-dasharray:4 3; }
+.strip-path { fill:none; stroke:var(--ink); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:4 4; }
+.strip-marker-shape { stroke-width:1.8; }
+.strip-marker--low .strip-marker-shape { fill:#E4EEDF; stroke:var(--ink); }
+.strip-marker--mixed .strip-marker-shape { fill:#F6E7C4; stroke:var(--ink); }
+.strip-marker--high .strip-marker-shape { fill:#F2D3CD; stroke:var(--ink); }
+.strip-marker.is-outlier .strip-marker-shape { stroke:#B94D43; stroke-width:2.5; }
+.strip-marker-label { fill:var(--ink); font-family:"Patrick Hand", system-ui, sans-serif; font-size:11px; font-weight:700; text-anchor:middle; }
+.strip-marker.is-outlier .strip-marker-label { fill:#8F2E28; }
+.strip-marker-flag { fill:var(--ink); }
+.strip-marker-flag-text { fill:var(--surface); font-family:"Patrick Hand", system-ui, sans-serif; font-size:8px; font-weight:700; text-anchor:middle; }
+.report-strip-card__footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0.35rem 0.75rem; border-top:1px dashed var(--line-strong); padding-top:0.55rem; font-size:0.95rem; }
+.report-student-card .matrix-select, .report-strip-card .matrix-select { display:inline; padding:0; margin:0; border:0; background:transparent; box-shadow:none; text-align:start; color:inherit; font:inherit; font-family:var(--font-display); font-size:1.25rem; font-weight:700; text-decoration:underline; text-decoration-color:transparent; cursor:pointer; width:auto; }
+.report-student-card .matrix-select:hover, .report-strip-card .matrix-select:hover { color:var(--primary-hover); text-decoration-color:var(--primary); background:transparent; }
 .report-actions.report-actions--bar { width:100%; max-width:none; justify-content:flex-start; margin-bottom:0.75rem; }
-@media (max-width: 720px) { .report-hero { flex-direction:column; align-items:stretch; } .report-poster { max-width:100%; } .report-cards { grid-template-columns:1fr; } .report-strip { gap:0.25rem; } .report-strip__label { font-size:0.58rem; } }
+@media (max-width: 720px) { .report-hero { flex-direction:column; align-items:stretch; } .report-poster { max-width:100%; } .report-cards, .report-strips { grid-template-columns:1fr; } .report-strip { gap:0.25rem; } .report-strip__label { font-size:0.58rem; } }
 
 .report-actions {
     display: flex;
@@ -1295,6 +1319,8 @@ button.button--danger:disabled { opacity: 0.55; cursor: not-allowed; transform: 
 @media (max-width: 22rem) {
     .report-actions { flex-direction: column; }
     .report-actions .button { flex: none; width: 100%; }
+    .report-view-toggle { width: 100%; margin-inline-start: 0; }
+    .report-view-btn { flex: 1 1 0; padding-inline: 0.45rem; }
     .grid-cell { min-width: 5.4rem; }
     .cell-band { font-size: 0.74rem; }
 }

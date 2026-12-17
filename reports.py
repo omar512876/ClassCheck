@@ -168,6 +168,120 @@ def index():
     return render_template("reports_index.html", classrooms=classrooms)
 
 
+STRIP_WIDTH = 320
+STRIP_LEFT = 24
+STRIP_RIGHT = 296
+
+
+def _strip_rows(count):
+    if count <= 1:
+        return [51.0], 84.0
+    if count <= 4:
+        return [
+            round(18 + (84 - 18) * index / (count - 1), 1)
+            for index in range(count)
+        ], 84.0
+    rows = [18 + 22 * index for index in range(count)]
+    return rows, float(rows[-1])
+
+
+def build_class_strips(report):
+    """Geometry for the class report's strips view, built from the report cells."""
+    breakdown = (report or {}).get("breakdown") or {}
+    assignments = breakdown.get("assignments") or []
+    strips = []
+    for student in (report or {}).get("items") or []:
+        cells = student.get("cells") or []
+        rows, row_bottom = _strip_rows(len(cells))
+        axis_y = round(row_bottom + 14.0, 1)
+
+        def x_at(score):
+            value = max(0.0, min(100.0, float(score)))
+            return round(STRIP_LEFT + (STRIP_RIGHT - STRIP_LEFT) * value / 100.0, 1)
+
+        scored = [(index, cell) for index, cell in enumerate(cells)
+                  if cell.get("score") is not None]
+        latest_index = scored[-1][0] if scored else None
+        earlier = [cell for index, cell in scored if index < latest_index]
+        usual_low = min(float(cell["score"]) for cell in earlier) if earlier else None
+        usual_high = max(float(cell["score"]) for cell in earlier) if earlier else None
+
+        markers = []
+        for index, cell in scored:
+            title = cell.get("assignment_title") or (
+                assignments[index].get("title") if index < len(assignments) else ""
+            ) or ""
+            band = cell.get("band")
+            if band not in ("low", "mixed", "high"):
+                band = "mixed"
+            markers.append({
+                "number": index + 1,
+                "assignment_title": title,
+                "score": int(round(float(cell["score"]))),
+                "band": band,
+                "x": x_at(cell["score"]),
+                "y": rows[index],
+                "changed": bool(cell.get("changed")),
+                "disagree": bool(cell.get("disagree")),
+                "is_latest": index == latest_index,
+            })
+
+        paths = []
+        run = []
+        previous = None
+        for marker, (index, _) in zip(markers, scored):
+            if run and index != previous + 1:
+                if len(run) > 1:
+                    paths.append("M " + " L ".join(
+                        "%s %s" % (point["x"], point["y"]) for point in run
+                    ))
+                run = []
+            run.append(marker)
+            previous = index
+        if len(run) > 1:
+            paths.append("M " + " L ".join(
+                "%s %s" % (point["x"], point["y"]) for point in run
+            ))
+
+        band = None
+        if usual_low is not None and usual_high is not None:
+            left = x_at(usual_low) - 3.0
+            right = x_at(usual_high) + 3.0
+            if right - left < 12.0:
+                middle = (left + right) / 2.0
+                left, right = middle - 6.0, middle + 6.0
+            left = max(8.0, left)
+            right = min(STRIP_WIDTH - 8.0, right)
+            band = {
+                "x": round(left, 1),
+                "width": round(right - left, 1),
+                "y": round(rows[0] - 12.0, 1),
+                "height": round(rows[-1] - rows[0] + 24.0, 1),
+            }
+
+        strips.append({
+            "id": student["id"],
+            "name": student["name"],
+            "average": student.get("average"),
+            "changed_count": student.get("changed_count") or 0,
+            "needs_attention": bool(student.get("needs_attention")),
+            "width": STRIP_WIDTH,
+            "height": round(row_bottom + 36.0, 1),
+            "axis_x1": STRIP_LEFT,
+            "axis_x2": STRIP_RIGHT,
+            "axis_y": axis_y,
+            "axis_label_y": round(axis_y + 12.0, 1),
+            "mid_x": x_at(50),
+            "band": band,
+            "markers": markers,
+            "paths": paths,
+            "usual_low": round(usual_low, 1) if usual_low is not None else None,
+            "usual_high": round(usual_high, 1) if usual_high is not None else None,
+            "latest": markers[-1] if markers else None,
+        })
+    return strips
+
+
 @bp.route("/reports/class/<int:classroom_id>")
 @login_required
 def class_page(classroom_id):
@@ -190,6 +304,7 @@ def class_page(classroom_id):
         report=payload,
         classes=classes,
         grid_limit=GRID_LIMIT,
+        strips=build_class_strips(payload),
     )
 
 
