@@ -39,7 +39,8 @@
         <a class="button button--secondary button--small" href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">{{ t('reports.download_zip') }}</a>
         <a class="button button--secondary button--small" href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">{{ t('reports.print_pdf') }}</a>
         <div class="report-view-toggle" role="group" aria-label="{{ t('reports.view_aria') }}">
-            <button type="button" class="report-view-btn" id="cards-view-btn" aria-pressed="true">{{ t('reports.view_cards') }}</button>
+            <button type="button" class="report-view-btn" id="strips-view-btn" aria-pressed="true">{{ t('reports.view_strips') }}</button>
+            <button type="button" class="report-view-btn" id="cards-view-btn" aria-pressed="false">{{ t('reports.view_cards') }}</button>
             <button type="button" class="report-view-btn" id="table-view-btn" aria-pressed="false">{{ t('reports.view_table') }}</button>
         </div>
     </div>
@@ -78,7 +79,83 @@
     </p>
 
     {% if report['items'] and report.breakdown.assignments %}
-        <div id="report-cards-view">
+        <div id="report-strips-view">
+            <p class="muted report-strips-hint">{{ t('reports.strip_hint') }}</p>
+            <div class="report-strips" id="report-strips" role="group" aria-label="{{ t('reports.strips_aria') }}">
+                {% for strip in strips %}
+                    <article class="report-strip-card js-student-strip" data-student-id="{{ strip.id }}">
+                        <div class="report-strip-card__top">
+                            <div>
+                                <h2 class="report-strip-card__name">
+                                    <button type="button" class="matrix-select" data-open="student-{{ strip.id }}" aria-label="{{ t('reports.row_aria', name=strip.name) }}">{{ strip.name }}</button>
+                                </h2>
+                                <p class="report-strip-card__meta">
+                                    {% if strip.average is not none %}{{ t('reports.avg_prefix', avg=strip.average|round|int) }}{% else %}{{ t('reports.no_scores') }}{% endif %}
+                                    {% if strip.changed_count %} · {{ t('reports.changed_suffix', count=strip.changed_count) }}{% endif %}
+                                </p>
+                            </div>
+                            {% if strip.changed_count %}
+                                <span class="report-badge">{{ t('reports.badge_outside') }}</span>
+                            {% elif strip.needs_attention %}
+                                <span class="report-badge report-badge--attention">{{ t('reports.badge_review') }}</span>
+                            {% else %}
+                                <span class="report-badge report-badge--ok">{{ t('reports.badge_steady') }}</span>
+                            {% endif %}
+                        </div>
+                        <button type="button" class="report-strip-card__canvas" data-open="student-{{ strip.id }}" aria-label="{{ t('reports.strip_chart_aria', name=strip.name) }}">
+                            <svg class="report-strip-svg" viewBox="0 0 {{ strip.width }} {{ strip.height }}" aria-hidden="true" focusable="false">
+                                <line class="strip-axis" x1="{{ strip.axis_x1 }}" y1="{{ strip.axis_y }}" x2="{{ strip.axis_x2 }}" y2="{{ strip.axis_y }}"/>
+                                <text class="strip-axis-label" x="{{ strip.axis_x1 }}" y="{{ strip.axis_label_y }}" text-anchor="start">0</text>
+                                <text class="strip-axis-label" x="{{ strip.mid_x }}" y="{{ strip.axis_label_y }}" text-anchor="middle">50</text>
+                                <text class="strip-axis-label" x="{{ strip.axis_x2 }}" y="{{ strip.axis_label_y }}" text-anchor="end">100</text>
+                                {% if strip.band %}
+                                    <rect class="strip-band" x="{{ strip.band.x }}" y="{{ strip.band.y }}" width="{{ strip.band.width }}" height="{{ strip.band.height }}" rx="8"/>
+                                {% endif %}
+                                {% for path in strip.paths %}
+                                    <path class="strip-path" d="{{ path }}"/>
+                                {% endfor %}
+                                {% for marker in strip.markers %}
+                                    <g class="strip-marker strip-marker--{{ marker.band }}{% if marker.changed %} is-outlier{% endif %}" transform="translate({{ marker.x }},{{ marker.y }})">
+                                        <title>{{ marker.assignment_title }}: {{ marker.score }}% {{ t('reports.band_' + marker.band) }}</title>
+                                        {% if marker.band == 'low' %}
+                                            <circle class="strip-marker-shape" r="10"/>
+                                        {% elif marker.band == 'high' %}
+                                            <polygon class="strip-marker-shape" points="0,-12 12,0 0,12 -12,0"/>
+                                        {% else %}
+                                            <rect class="strip-marker-shape" x="-9" y="-9" width="18" height="18" rx="4"/>
+                                        {% endif %}
+                                        <text class="strip-marker-label" x="0" y="4">{{ marker.number }}</text>
+                                        {% if marker.disagree %}
+                                            <circle class="strip-marker-flag" cx="10" cy="-9" r="6"/>
+                                            <text class="strip-marker-flag-text" x="10" y="-6">!</text>
+                                        {% endif %}
+                                    </g>
+                                {% endfor %}
+                            </svg>
+                        </button>
+                        <div class="report-strip-card__footer">
+                            {% if strip.usual_low is not none %}
+                                <span>{{ t('reports.strip_usual') }}
+                                    <strong>{% if strip.usual_low|round|int == strip.usual_high|round|int %}{{ strip.usual_low|round|int }}%{% else %}{{ strip.usual_low|round|int }}–{{ strip.usual_high|round|int }}%{% endif %}</strong>
+                                </span>
+                            {% else %}
+                                <span>{{ t('reports.strip_no_earlier') }}</span>
+                            {% endif %}
+                            {% if strip.latest %}
+                                <span>{{ t('reports.strip_latest') }}
+                                    <strong>{{ strip.latest.score }}% · {{ t('reports.band_' + strip.latest.band) }}</strong>
+                                </span>
+                            {% else %}
+                                <span>{{ t('reports.strip_no_scores') }}</span>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+            <p class="report-empty-row" id="report-strips-empty" hidden>{{ t('reports.no_match') }} <button type="button" class="link-button" data-clear-filter>{{ t('reports.clear_filter') }}</button></p>
+        </div>
+
+        <div id="report-cards-view" hidden>
             <div class="report-cards" id="report-cards">
                 {% for student in report['items'] %}
                     <article class="report-student-card js-student-card" data-student-id="{{ student.id }}">

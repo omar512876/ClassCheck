@@ -33,6 +33,10 @@
   var cardsView = document.getElementById("report-cards-view");
   var cardsContainer = document.getElementById("report-cards");
   var cardsEmpty = document.getElementById("report-cards-empty");
+  var stripsView = document.getElementById("report-strips-view");
+  var stripsContainer = document.getElementById("report-strips");
+  var stripsEmpty = document.getElementById("report-strips-empty");
+  var stripsBtn = document.getElementById("strips-view-btn");
   var cardsBtn = document.getElementById("cards-view-btn");
   var tableBtn = document.getElementById("table-view-btn");
 
@@ -441,24 +445,29 @@
     state.rows = rows;
   }
 
-  function syncCards() {
-    if (!cardsContainer) return;
-    var cards = Array.prototype.slice.call(cardsContainer.querySelectorAll(".js-student-card"));
-    if (!cards.length) return;
+  function syncCardList(container, selector, empty) {
+    if (!container) return;
+    var items = Array.prototype.slice.call(container.querySelectorAll(selector));
+    if (!items.length) return;
     var byId = {};
-    cards.forEach(function (card) { byId[card.dataset.studentId] = card; });
+    items.forEach(function (item) { byId[item.dataset.studentId] = item; });
     var shown = {};
     state.rows.forEach(function (student) {
-      var card = byId[String(student.id)];
-      if (!card) return;
+      var item = byId[String(student.id)];
+      if (!item) return;
       shown[String(student.id)] = true;
-      card.hidden = false;
-      cardsContainer.appendChild(card);
+      item.hidden = false;
+      container.appendChild(item);
     });
-    cards.forEach(function (card) {
-      if (!shown[card.dataset.studentId]) card.hidden = true;
+    items.forEach(function (item) {
+      if (!shown[item.dataset.studentId]) item.hidden = true;
     });
-    if (cardsEmpty) cardsEmpty.hidden = state.rows.length > 0;
+    if (empty) empty.hidden = state.rows.length > 0;
+  }
+
+  function syncCards() {
+    syncCardList(cardsContainer, ".js-student-card", cardsEmpty);
+    syncCardList(stripsContainer, ".js-student-strip", stripsEmpty);
   }
 
   function clearFilter() {
@@ -469,13 +478,19 @@
 
   function setView(view, persist) {
     if (!cardsView || !gridWrap || !cardsBtn || !tableBtn) return;
-    var isCards = view !== "table";
+    var mode = view === "table" ? "table" : (view === "cards" ? "cards" : "strips");
+    if (mode === "strips" && !stripsView) mode = "cards";
+    var isStrips = mode === "strips";
+    var isCards = mode === "cards";
+    var isTable = mode === "table";
+    if (stripsView) stripsView.hidden = !isStrips;
     cardsView.hidden = !isCards;
-    gridWrap.hidden = isCards;
+    gridWrap.hidden = !isTable;
+    if (stripsBtn) stripsBtn.setAttribute("aria-pressed", String(isStrips));
     cardsBtn.setAttribute("aria-pressed", String(isCards));
-    tableBtn.setAttribute("aria-pressed", String(!isCards));
+    tableBtn.setAttribute("aria-pressed", String(isTable));
     if (persist) {
-      try { localStorage.setItem("reportView", isCards ? "cards" : "table"); } catch (error) { /* storage unavailable */ }
+      try { localStorage.setItem("reportView", mode); } catch (error) { /* storage unavailable */ }
     }
   }
 
@@ -1018,9 +1033,13 @@
 
   // ---------- wiring ----------
 
-  var savedView = "cards";
-  try { if (localStorage.getItem("reportView") === "table") savedView = "table"; } catch (error) { /* storage unavailable */ }
+  var savedView = "strips";
+  try {
+    var storedView = localStorage.getItem("reportView");
+    if (storedView === "strips" || storedView === "cards" || storedView === "table") savedView = storedView;
+  } catch (error) { /* storage unavailable */ }
   setView(savedView, false);
+  if (stripsBtn) stripsBtn.addEventListener("click", function () { setView("strips", true); });
   if (cardsBtn) cardsBtn.addEventListener("click", function () { setView("cards", true); });
   if (tableBtn) tableBtn.addEventListener("click", function () { setView("table", true); });
 
@@ -1028,14 +1047,15 @@
   computeRows();
   refreshGrid(false);
 
-  if (cardsView) {
-    cardsView.addEventListener("click", function (event) {
+  [stripsView, cardsView].forEach(function (view) {
+    if (!view) return;
+    view.addEventListener("click", function (event) {
       var trigger = event.target.closest("[data-open]");
       if (!trigger) return;
       event.preventDefault();
       activate(trigger.dataset.open, trigger, false);
     });
-  }
+  });
 
   document.querySelectorAll(".filter-chip").forEach(function (chip) {
     chip.addEventListener("click", function () {
@@ -1055,7 +1075,7 @@
     });
   }
 
-  [emptyRow, cardsEmpty].forEach(function (box) {
+  [emptyRow, cardsEmpty, stripsEmpty].forEach(function (box) {
     if (!box) return;
     box.addEventListener("click", function (event) {
       if (event.target.closest("[data-clear-filter]")) clearFilter();

@@ -770,6 +770,56 @@ class SnapshotAndExportTests(unittest.TestCase):
         self.assertEqual(reports._slug("", "report"), "report")
 
 
+class ClassStripTests(unittest.TestCase):
+    def test_build_class_strips_scores_band_paths_and_flags(self):
+        report = {
+            "breakdown": {"assignments": [
+                {"title": "Essay 1"}, {"title": "Essay 2"},
+                {"title": "Essay 3"}, {"title": "Essay 4"},
+            ]},
+            "items": [{
+                "id": 7, "name": "Alice Adams", "average": 60.0, "changed_count": 1,
+                "needs_attention": True,
+                "cells": [
+                    {"assignment_title": "Essay 1", "score": 80.0, "band": "high"},
+                    {"assignment_title": "Essay 2", "score": None, "band": "missing"},
+                    {"assignment_title": "Essay 3", "score": 40.0, "band": "low",
+                     "changed": True, "disagree": True},
+                    {"assignment_title": "Essay 4", "score": 60.0, "band": "mixed"},
+                ],
+            }],
+        }
+        strip = reports.build_class_strips(report)[0]
+        self.assertEqual(strip["id"], 7)
+        self.assertEqual(strip["name"], "Alice Adams")
+        self.assertEqual((strip["usual_low"], strip["usual_high"]), (40.0, 80.0))
+        self.assertEqual([m["number"] for m in strip["markers"]], [1, 3, 4])
+        self.assertTrue(strip["markers"][1]["changed"])
+        self.assertTrue(strip["markers"][1]["disagree"])
+        self.assertEqual(strip["latest"]["score"], 60)
+        self.assertEqual(len(strip["paths"]), 1)
+        band = strip["band"]
+        self.assertLessEqual(band["x"], strip["markers"][1]["x"])
+        self.assertGreaterEqual(band["x"] + band["width"], strip["markers"][0]["x"])
+        self.assertGreater(strip["height"], strip["axis_label_y"])
+
+    def test_build_class_strips_handles_no_scores_or_single_score(self):
+        empty = {"items": [{"id": 1, "name": "Ben", "cells": [
+            {"assignment_title": "Essay", "score": None, "band": "missing"},
+        ]}]}
+        strip = reports.build_class_strips(empty)[0]
+        self.assertIsNone(strip["band"])
+        self.assertIsNone(strip["latest"])
+        self.assertEqual(strip["markers"], [])
+        first = {"items": [{"id": 2, "name": "Cy", "cells": [
+            {"assignment_title": "Essay", "score": 50.0, "band": "mixed"},
+        ]}]}
+        strip = reports.build_class_strips(first)[0]
+        self.assertIsNone(strip["band"])
+        self.assertEqual(strip["latest"]["score"], 50)
+        self.assertEqual(strip["paths"], [])
+
+
 class FrozenTemplateTests(unittest.TestCase):
     def render(self, **context):
         with project_app.app.test_request_context("/reports/snapshot/token"):
