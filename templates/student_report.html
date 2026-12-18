@@ -7,27 +7,25 @@
 {% block main %}
     <a class="back-link" href="{{ url_for('assignments.report', assignment_id=sub.assignment_id) }}">{{ t('student_report.back') }}</a>
 
-    <div class="report-hero">
-        <div class="report-hero-main">
-            <p class="report-kicker">{{ t('student_report.kicker') }}</p>
-            <h1 class="page-title">{{ sub.student_name }}</h1>
-            <p class="lead">{{ sub.classroom_name }} · {{ sub.assignment_title }}</p>
-        </div>
-        <div class="report-poster" role="group" aria-label="{{ t('student_report.poster_aria') }}">
-            <div class="report-poster-num">{% if summary.average is not none %}{{ summary.average|round|int }}%{% else %}–{% endif %}</div>
-            <div class="report-poster-label">
-                {% if summary.band == 'high' %}{{ t('student_report.poster_high') }}
-                {% elif summary.band == 'mid' %}{{ t('student_report.poster_mid') }}
-                {% elif summary.band == 'low' %}{{ t('student_report.poster_low') }}
-                {% else %}{{ t('student_report.poster_none') }}{% endif %}
+    <header class="report-head">
+        <div class="report-head__row">
+            <div>
+                <h1 class="page-title">{{ sub.student_name }}</h1>
+                <p class="report-subtitle">{{ sub.classroom_name }} · {{ sub.assignment_title }}</p>
             </div>
         </div>
-    </div>
+        <p class="report-summary"><strong>{% if summary.average is not none %}{{ summary.average|round|int }}%{% else %}–{% endif %}</strong>
+            {% if summary.band == 'high' %}{{ t('student_report.poster_high') }}
+            {% elif summary.band == 'mid' %}{{ t('student_report.poster_mid') }}
+            {% elif summary.band == 'low' %}{{ t('student_report.poster_low') }}
+            {% else %}{{ t('student_report.poster_none') }}{% endif %}
+        </p>
+    </header>
 
-    <p class="report-note" role="note">
-        <strong>{{ t('student_report.note_strong') }}</strong>
-        {{ t('student_report.note_text') }}
-    </p>
+    <details class="report-help">
+        <summary><strong>{{ t('student_report.note_strong') }}</strong> <span class="report-help__more">{{ t('reports.how_to_read') }}</span></summary>
+        <p>{{ t('student_report.note_text') }}</p>
+    </details>
 
     {{ verdict(summary) }}
 

@@ -10,54 +10,47 @@
         {% if student.changed_count %}{% set ns.changed_students = ns.changed_students + 1 %}{% endif %}
     {% endfor %}
 
-    <div class="report-hero">
-        <div class="report-hero-main">
-            <a class="back-link" href="{{ url_for('reports.index') }}">{{ t('reports.back_all') }}</a>
-            <p class="report-kicker">{{ t('reports.kicker') }}</p>
+    <header class="report-head">
+        <a class="back-link" href="{{ url_for('reports.index') }}">{{ t('reports.back_all') }}</a>
+        <div class="report-head__row">
             <h1 class="page-title">{{ classroom.name }}</h1>
-            <p class="lead">{{ t('reports.lead') }}</p>
-            <p class="muted"><a href="{{ url_for('about') }}#limits">{{ t('footer.about_scores') }}</a></p>
-        </div>
-        <div class="report-poster" role="group" aria-label="{{ t('reports.poster_aria') }}">
-            <div class="report-poster-num">{{ ns.changed_students }}</div>
-            <div class="report-poster-label">
-                {{ t('reports.poster_label_one') if ns.changed_students == 1 else t('reports.poster_label_other') }}
+            <div class="report-head__tools">
+                {% if classes|length > 1 %}
+                    <label class="report-class-picker"><span class="visually-hidden">{{ t('reports.class_label') }}</span>
+                        <select id="report-class-picker">
+                            <option selected disabled>{{ t('reports.change_class') }}</option>
+                            {% for c in classes %}
+                                <option value="{{ c.id }}" data-url="{{ url_for('reports.class_page', classroom_id=c.id) }}" {% if c.id == classroom.id %}disabled{% endif %}>{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+                <details class="report-export">
+                    <summary class="button button--secondary button--small">{{ t('reports.export') }}</summary>
+                    <div class="report-export__menu">
+                        <a href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">{{ t('reports.download_zip') }}</a>
+                        <a href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">{{ t('reports.print_pdf') }}</a>
+                    </div>
+                </details>
             </div>
         </div>
-    </div>
+        <p class="report-summary"><strong>{{ ns.changed_students }}</strong> {{ t('reports.poster_label_one') if ns.changed_students == 1 else t('reports.poster_label_other') }}</p>
+    </header>
 
-    <div class="report-actions report-actions--bar">
-        {% if classes|length > 1 %}
-            <label class="report-class-picker">{{ t('reports.class_label') }}
-                <select id="report-class-picker">
-                    {% for c in classes %}
-                        <option value="{{ c.id }}" data-url="{{ url_for('reports.class_page', classroom_id=c.id) }}" {% if c.id == classroom.id %}selected{% endif %}>{{ c.name }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-        {% endif %}
-        <a class="button button--secondary button--small" href="{{ url_for('reports.export_class_zip', classroom_id=classroom.id) }}">{{ t('reports.download_zip') }}</a>
-        <a class="button button--secondary button--small" href="{{ url_for('reports.print_report', scope='class', scope_id=classroom.id) }}" target="_blank" rel="noopener">{{ t('reports.print_pdf') }}</a>
-        <div class="report-view-toggle" role="group" aria-label="{{ t('reports.view_aria') }}">
-            <button type="button" class="report-view-btn" id="strips-view-btn" aria-pressed="true">{{ t('reports.view_strips') }}</button>
-            <button type="button" class="report-view-btn" id="cards-view-btn" aria-pressed="false">{{ t('reports.view_cards') }}</button>
-            <button type="button" class="report-view-btn" id="table-view-btn" aria-pressed="false">{{ t('reports.view_table') }}</button>
+    <details class="report-help">
+        <summary><strong>{{ t('reports.note_strong') }}</strong> <span class="report-help__more">{{ t('reports.how_to_read') }}</span></summary>
+        <p>{{ t('reports.note_text_full') }}</p>
+        <p>{{ t('reports.lead') }} {{ t('reports.strip_hint') }}</p>
+        <div class="report-legend" aria-label="{{ t('reports.legend_aria') }}">
+            <span class="legend-item"><span class="legend-swatch band--low" aria-hidden="true">○</span> {{ t('reports.band_low') }} <span class="muted">{{ t('reports.band_low_hint') }}</span></span>
+            <span class="legend-item"><span class="legend-swatch band--mixed" aria-hidden="true">◐</span> {{ t('reports.band_mixed') }} <span class="muted">{{ t('reports.band_mixed_hint') }}</span></span>
+            <span class="legend-item"><span class="legend-swatch band--high" aria-hidden="true">▲</span> {{ t('reports.band_high') }} <span class="muted">{{ t('reports.band_high_hint') }}</span></span>
+            <span class="legend-item"><span class="legend-swatch band--missing" aria-hidden="true">–</span> {{ t('reports.band_missing') }}</span>
+            <span class="legend-item legend-item--flag"><span aria-hidden="true">↔</span> {{ t('reports.legend_disagree') }}</span>
+            <span class="legend-item legend-item--flag"><span aria-hidden="true">↑</span> {{ t('reports.legend_changed') }}</span>
         </div>
-    </div>
-
-    <p class="report-note" role="note">
-        <strong>{{ t('reports.note_strong') }}</strong>
-        {{ t('reports.note_text_full') }}
-    </p>
-
-    <div class="report-legend" aria-label="{{ t('reports.legend_aria') }}">
-        <span class="legend-item"><span class="legend-swatch band--low" aria-hidden="true">○</span> {{ t('reports.band_low') }} <span class="muted">{{ t('reports.band_low_hint') }}</span></span>
-        <span class="legend-item"><span class="legend-swatch band--mixed" aria-hidden="true">◐</span> {{ t('reports.band_mixed') }} <span class="muted">{{ t('reports.band_mixed_hint') }}</span></span>
-        <span class="legend-item"><span class="legend-swatch band--high" aria-hidden="true">▲</span> {{ t('reports.band_high') }} <span class="muted">{{ t('reports.band_high_hint') }}</span></span>
-        <span class="legend-item"><span class="legend-swatch band--missing" aria-hidden="true">–</span> {{ t('reports.band_missing') }}</span>
-        <span class="legend-item legend-item--flag"><span aria-hidden="true">↔</span> {{ t('reports.legend_disagree') }}</span>
-        <span class="legend-item legend-item--flag"><span aria-hidden="true">↑</span> {{ t('reports.legend_changed') }}</span>
-    </div>
+        <p class="muted"><a href="{{ url_for('about') }}#limits">{{ t('footer.about_scores') }}</a></p>
+    </details>
 
     <div class="report-toolbar">
         <div class="chip-row" role="group" aria-label="{{ t('reports.filter_aria') }}">
@@ -72,6 +65,11 @@
                 <option value="signal">{{ t('reports.sort_signal') }}</option>
             </select>
         </label>
+        <div class="report-view-toggle" role="group" aria-label="{{ t('reports.view_aria') }}">
+            <button type="button" class="report-view-btn" id="strips-view-btn" aria-pressed="true">{{ t('reports.view_strips') }}</button>
+            <button type="button" class="report-view-btn" id="cards-view-btn" aria-pressed="false">{{ t('reports.view_cards') }}</button>
+            <button type="button" class="report-view-btn" id="table-view-btn" aria-pressed="false">{{ t('reports.view_table') }}</button>
+        </div>
     </div>
 
     <p class="report-status muted" id="report-status" aria-live="polite">
@@ -80,7 +78,6 @@
 
     {% if report['items'] and report.breakdown.assignments %}
         <div id="report-strips-view">
-            <p class="muted report-strips-hint">{{ t('reports.strip_hint') }}</p>
             <div class="report-strips" id="report-strips" role="group" aria-label="{{ t('reports.strips_aria') }}">
                 {% for strip in strips %}
                     <article class="report-strip-card js-student-strip" data-student-id="{{ strip.id }}">
