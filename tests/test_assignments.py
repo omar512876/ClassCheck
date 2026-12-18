@@ -722,6 +722,8 @@ class ReportTests(Base):
         self.assertIn("Ana", html)
         self.assertIn("1 student still not analyzed", html)  # Cy; Di is excluded, not counted
         self.assertIn("Class average AI-likeness: 47/100", html)
+        self.assertIn('<p class="report-summary"><strong>1</strong> submission flagged high signal</p>', html)
+        self.assertIn('<details class="report-help">', html)
         self.assertNotIn("Human", html)
 
     def test_student_report_shows_verdict_transcript_and_history(self):
@@ -743,6 +745,8 @@ class ReportTests(Base):
         self.assertIn("Suggested next steps", html)
         self.assertIn("Quiz 1", html)
         self.assertIn("Some text.", html)
+        self.assertIn('<p class="report-summary"><strong>82%</strong>', html)
+        self.assertIn('<details class="report-help">', html)
         self.assertNotIn("/pages/1/image", html)
         # No student-work image previews in the page body (the site brand logo is in the header).
         self.assertNotIn("<img", html.split("<main", 1)[1].split("</main>", 1)[0])
