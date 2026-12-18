@@ -100,6 +100,8 @@ class PasswordPolicyTests(unittest.TestCase):
                 "email": "teacher@example.com",
                 "password": password,
                 "confirmation": password,
+                "consent_terms": "yes",
+                "consent_authority": "yes",
                 "csrf_token": csrf_token,
             })
         return response, auth_request

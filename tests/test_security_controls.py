@@ -120,20 +120,27 @@ class SecurityControlTests(unittest.TestCase):
                     "email": "teacher@example.com",
                     "password": "Valid-password1!",
                     "confirmation": "Valid-password1!",
+                    "consent_terms": "yes",
+                    "consent_authority": "yes",
                     "csrf_token": csrf_token,
                 },
             )
 
         self.assertEqual(response.status_code, 302)
-        auth_request.assert_called_once_with(
-            "signup",
-            {
-                "email": "teacher@example.com",
-                "password": "Valid-password1!",
-                "data": {"name": "Teacher"},
-            },
-            redirect_to=redirect_url,
-        )
+        auth_request.assert_called_once()
+        args, kwargs = auth_request.call_args
+        self.assertEqual(args[0], "signup")
+        self.assertEqual(kwargs, {"redirect_to": redirect_url})
+        payload = args[1]
+        self.assertEqual(payload["email"], "teacher@example.com")
+        self.assertEqual(payload["password"], "Valid-password1!")
+        # Consent record: accepted policy version, time, teacher authority.
+        data = payload["data"]
+        self.assertEqual(data["name"], "Teacher")
+        self.assertEqual(data["terms_version"], project_app.legal_content.POLICY_VERSION)
+        self.assertEqual(data["privacy_version"], project_app.legal_content.POLICY_VERSION)
+        self.assertTrue(data["consent_at"])
+        self.assertIs(data["teacher_authority_confirmed"], True)
 
     def test_registration_requires_email_confirmation_redirect_configuration(self):
         client = project_app.app.test_client()
@@ -154,12 +161,37 @@ class SecurityControlTests(unittest.TestCase):
                     "email": "teacher@example.com",
                     "password": "Valid-password1!",
                     "confirmation": "Valid-password1!",
+                    "consent_terms": "yes",
+                    "consent_authority": "yes",
                     "csrf_token": csrf_token,
                 },
             )
 
         self.assertEqual(response.status_code, 503)
         self.assertIn("SUPABASE_AUTH_REDIRECT_URL", response.get_data(as_text=True))
+        auth_request.assert_not_called()
+
+    def test_registration_requires_terms_and_authority_consent(self):
+        client = project_app.app.test_client()
+        register_html = client.get("/register").get_data(as_text=True)
+        csrf_token = re.search(
+            r'type="hidden" name="csrf_token" value="([^"]+)"',
+            register_html,
+        ).group(1)
+
+        with patch.object(project_app, "auth_request") as auth_request:
+            response = client.post(
+                "/register",
+                data={
+                    "username": "Teacher",
+                    "email": "teacher@example.com",
+                    "password": "Valid-password1!",
+                    "confirmation": "Valid-password1!",
+                    "csrf_token": csrf_token,
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
         auth_request.assert_not_called()
 
     def test_classroom_helper_scopes_lookup_to_signed_in_teacher(self):
