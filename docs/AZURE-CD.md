@@ -21,8 +21,8 @@ Basic Auth Publishing Credentials or deployment webhook).
    successfully on `main`.
 2. Logs in to Azure with OIDC (`azure/login@v2`, federated credential
    `classcheck-github-production` on app registration
-   `classcheck-github-deploy`, subject
-   `repo:omar512876/ClassCheck:environment:Production`).
+   `classcheck-github-deploy`, GitHub ID-based subject for the
+   `Production` environment).
 3. Deploys with `azure/container-apps-deploy-action@v1`, which creates a
    new Container Apps revision pulling the latest GHCR image.
 
