@@ -31,6 +31,7 @@ for endpoint, rule in (
     ("appearance", "/profile/appearance"),
     ("complete_password_reset", "/password-reset"),
     ("delete_account", "/profile/delete"),
+    ("export_my_data", "/profile/export"),
     ("analyze", "/analyze"),
     ("add_classroom", "/classrooms/add"),
     ("detector_settings.index", "/settings/detectors"),
@@ -128,6 +129,7 @@ class FrontendTemplateTests(unittest.TestCase):
         self.assertIn("teacher@example.com", html)
         self.assertIn('action="/profile/password-reset"', html)
         self.assertIn('action="/profile/delete"', html)
+        self.assertIn('href="/profile/export"', html)
         self.assertIn('action="/profile/appearance"', html)
         self.assertIn('name="font" value="default" checked', html)
         self.assertIn('name="palette" value="default" checked', html)

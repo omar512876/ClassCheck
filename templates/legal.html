@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block main %}
+    <div class="page-heading">
+        <h1 class="page-title">{{ page_title }}</h1>
+        <p class="legal-meta">{{ t('legal.version_line', version=policy_version, date=policy_updated) }}</p>
+    </div>
+
+    <article class="card legal-page">
+        {% for heading, paragraphs in sections %}
+            <section aria-labelledby="legal-{{ loop.index }}">
+                <h2 id="legal-{{ loop.index }}" class="section-title">{{ heading }}</h2>
+                {% for paragraph in paragraphs %}
+                    <p>{{ paragraph }}</p>
+                {% endfor %}
+            </section>
+        {% endfor %}
+    </article>
+{% endblock %}

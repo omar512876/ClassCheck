@@ -1,9 +1,10 @@
 import os
 import re
+from datetime import timedelta
 import uuid
 from dotenv import load_dotenv
 
-from flask import Flask, flash, g, render_template, redirect, abort, request, session
+from flask import Flask, Response, flash, g, render_template, redirect, abort, request, session
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 import psycopg2
@@ -11,6 +12,8 @@ import psycopg2
 import i18n
 from helpers import query, execute_many, login_required, apology, auth_error_response
 import scoring
+import legal_content
+from datetime import datetime, timezone
 from assignments import bp as assignments_bp
 from api_detectors import ApiDetector, allow_teacher_call, parse_detector_url, validate_secret_key
 from detector_settings import bp as detector_settings_bp
@@ -73,7 +76,12 @@ def env_flag(name):
 
 
 # Azure terminates HTTPS; COOKIE_SECURE=1 keeps local http development working.
-app.config["SESSION_COOKIE_SECURE"] = env_flag("COOKIE_SECURE")
+# Production always uses Secure cookies, even if COOKIE_SECURE was forgotten.
+app.config["SESSION_COOKIE_SECURE"] = env_flag("COOKIE_SECURE") or (
+    os.environ.get("APP_ENV", "").strip().lower() == "production"
+)
+# A stolen session cookie must not work forever: cap its lifetime.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=12)
 app.config["APP_BASE_URL"] = os.environ.get("APP_BASE_URL", "").strip().rstrip("/")
 # Uploads need room for the maximum page batch plus multipart overhead; each image
 # has its own 5 MB limit. Plain text/JSON requests are capped at 1 MB below.
@@ -123,7 +131,7 @@ def select_appearance():
     g.font = _appearance_choice("font", APPEARANCE_FONTS)
 
 
-ONBOARDING_EXEMPT_ENDPOINTS = {"welcome", "logout", "static"}
+ONBOARDING_EXEMPT_ENDPOINTS = {"welcome", "logout", "static", "legal_page", "security_txt"}
 
 
 @app.before_request
@@ -181,6 +189,22 @@ def select_language():
 
 
 @app.after_request
+def set_security_headers(response):
+    """Baseline browser hardening on every response."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(self), microphone=(), geolocation=()"
+    )
+    if request.is_secure:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
+
+
+@app.after_request
 def remember_language(response):
     requested = i18n.normalize_language(request.args.get("lang"))
     if requested:
@@ -235,6 +259,34 @@ MAX_NAME_LENGTH = 100
 def about():
     """Explain the scores, their limits and responsible use. No login needed."""
     return render_template("about.html")
+
+
+@app.route("/privacy")
+@app.route("/terms")
+@app.route("/cookies")
+@app.route("/accessibility")
+def legal_page():
+    """Public policy pages; text lives in legal_content.py, versioned there."""
+    slug = request.path.strip("/")
+    title, sections = legal_content.PAGES[slug]
+    return render_template(
+        "legal.html",
+        page_title=title,
+        sections=sections(),
+        policy_version=legal_content.POLICY_VERSION,
+        policy_updated=legal_content.POLICY_UPDATED,
+    )
+
+
+@app.route("/.well-known/security.txt")
+def security_txt():
+    """Responsible-disclosure contact (RFC 9116)."""
+    body = (
+        f"Contact: mailto:{legal_content.contact_email()}\n"
+        "Preferred-Languages: en, fr, ar\n"
+        f"Policy: {app.config['APP_BASE_URL']}/privacy\n"
+    )
+    return Response(body, mimetype="text/plain")
 
 
 @app.route("/healthz")
@@ -509,6 +561,12 @@ def register():
         if password_error:
             return apology(password_error, 400)
 
+        # Consent is enforced on the server, not just by the checkbox UI:
+        # Terms/Privacy acceptance plus teacher authority for student data.
+        if request.form.get("consent_terms") != "yes" or \
+                request.form.get("consent_authority") != "yes":
+            return apology(i18n.t("legal.consent_required"), 400)
+
         redirect_url = os.environ.get("SUPABASE_AUTH_REDIRECT_URL", "").strip()
         if not redirect_url:
             return auth_error_response(
@@ -519,7 +577,18 @@ def register():
         try:
             response = auth_request(
                 "signup",
-                {"email": email, "password": password, "data": {"name": name.strip()}},
+                {
+                    "email": email,
+                    "password": password,
+                    "data": {
+                        "name": name.strip(),
+                        # Consent record: what was accepted, which version, when.
+                        "terms_version": legal_content.POLICY_VERSION,
+                        "privacy_version": legal_content.POLICY_VERSION,
+                        "consent_at": datetime.now(timezone.utc).isoformat(),
+                        "teacher_authority_confirmed": True,
+                    },
+                },
                 redirect_to=redirect_url,
             )
         except SupabaseAuthError as error:
@@ -582,6 +651,7 @@ def login():
             return apology(i18n.t("supabase.profile_unusable"), 502)
 
         session.clear()
+        session.permanent = True
         session["user_id"] = teacher_id
 
         # A newly confirmed account chooses its palette and font once before
@@ -850,6 +920,51 @@ def complete_password_reset():
 
     session.clear()
     return redirect("/login?password_reset=complete")
+
+
+@app.route("/profile/export")
+@login_required
+def export_my_data():
+    """Data portability: JSON copy of everything tied to this teacher."""
+    teacher_id = session["user_id"]
+    data = {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "teacher": query(
+            "SELECT id, name, email FROM teachers WHERE id = %s",
+            (teacher_id,),
+        ),
+        "classrooms": query(
+            "SELECT * FROM classrooms WHERE teacher_id = %s", (teacher_id,)
+        ),
+        "students": query(
+            """
+            SELECT s.* FROM students s
+            JOIN classrooms c ON c.id = s.classroom_id
+            WHERE c.teacher_id = %s
+            """,
+            (teacher_id,),
+        ),
+        "assignments": query(
+            "SELECT * FROM assignments WHERE teacher_id = %s", (teacher_id,)
+        ),
+        "submissions": query(
+            """
+            SELECT sub.* FROM submissions sub
+            JOIN assignments a ON a.id = sub.assignment_id
+            WHERE a.teacher_id = %s
+            """,
+            (teacher_id,),
+        ),
+    }
+    import json as _json
+    response = Response(
+        _json.dumps(data, default=str, ensure_ascii=False, indent=2),
+        mimetype="application/json",
+    )
+    response.headers["Content-Disposition"] = (
+        "attachment; filename=classcheck-my-data.json"
+    )
+    return response
 
 
 @app.route("/profile/delete", methods=["POST"])

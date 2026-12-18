@@ -15,7 +15,7 @@ import json
 import re
 import secrets
 import zipfile
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from flask import (
     Blueprint, abort, jsonify, render_template, request, send_file,
@@ -32,6 +32,7 @@ GRID_LIMIT = 500
 API_DEFAULT_LIMIT = 200
 API_MAX_LIMIT = 500
 FULL_LIMIT = 10000  # frozen copies and print views are not truncated at the grid limit
+SNAPSHOT_MAX_AGE = timedelta(days=30)  # share links expire; re-freeze for a new one
 
 
 # ---------- helpers ----------
@@ -356,6 +357,12 @@ def snapshot(token):
     if not rows:
         abort(404)
     snap = rows[0]
+    created_at = snap.get("created_at")
+    if isinstance(created_at, datetime):
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - created_at > SNAPSHOT_MAX_AGE:
+            abort(404)
     payload = snap["payload"]
     if isinstance(payload, str):
         payload = json.loads(payload)
