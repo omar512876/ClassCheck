@@ -52,3 +52,52 @@ detector models before the site answers with the new version.
   (**Run workflow**).
 - Registry pull fails: the classic `read:packages` token saved in
   Azure may have expired (see `DEPLOY.md` step 1).
+
+## The workflow file (add once)
+
+The Muse GitHub App cannot create files under `.github/workflows/`
+(GitHub blocks workflow edits without the `workflows` permission), so
+add this file once yourself: GitHub repo → **Add file → Create new
+file** → name it `.github/workflows/azure-deploy.yml` → paste:
+
+```yaml
+name: Deploy to Azure (restart to pull latest image)
+
+# Azure App Service does NOT notice a new image pushed under the same
+# `latest` tag. It only runs `docker pull` on restart. This workflow
+# runs after "Build and publish" succeeds on main and calls the Azure
+# continuous-deployment webhook, which restarts the app so it pulls
+# the new image. See docs/AZURE-CD.md for the one-time portal setup.
+# Until the AZURE_CD_WEBHOOK_URL secret is set, this is a no-op.
+
+on:
+  workflow_run:
+    workflows: ["Build and publish"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify-azure:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call Azure continuous-deployment webhook
+        env:
+          AZURE_CD_WEBHOOK_URL: ${{ secrets.AZURE_CD_WEBHOOK_URL }}
+        run: |
+          if [ -z "$AZURE_CD_WEBHOOK_URL" ]; then
+            echo "::notice::AZURE_CD_WEBHOOK_URL secret not set yet - skipping."
+            echo "Set it up once via docs/AZURE-CD.md, then merges deploy themselves."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 --max-time 60 \
+            -X POST "$AZURE_CD_WEBHOOK_URL"
+          echo "Azure webhook called - app will restart and pull the new image."
+```
