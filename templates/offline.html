@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}" dir="{{ 'rtl' if is_rtl else 'ltr' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#FFF8E8">
+    <title>ClassCheck | {{ t('pwa.offline_title') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    {# Self-contained on purpose: this page is precached by the service
+       worker and must render with no network and no other assets. #}
+    <style>
+        body {
+            margin: 0; min-height: 100dvh; display: grid; place-items: center;
+            background: #FFF8E8; color: #332F2A; padding: 1.25rem;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            text-align: center; box-sizing: border-box;
+        }
+        .offline-card { max-width: 26rem; }
+        .offline-card img { width: 112px; height: 112px; }
+        h1 {
+            font-family: "Kalam", "Patrick Hand", system-ui, sans-serif;
+            font-size: 1.9rem; margin: 0.75rem 0 0.5rem;
+        }
+        p { line-height: 1.55; margin: 0 0 1.25rem; }
+        .offline-retry {
+            min-height: 2.75rem; padding: 0.7rem 1.6rem; cursor: pointer;
+            background: #D86B4E; color: #FFF8E8; font: inherit; font-weight: 700;
+            border: 2px solid #332F2A; border-radius: 999px;
+            box-shadow: 2px 2px 0 rgb(51 47 42 / 35%);
+        }
+        .offline-langs { margin-top: 1.25rem; font-size: 0.95rem; }
+        .offline-langs a { color: #332F2A; font-weight: 700; margin: 0 0.4rem; }
+    </style>
+</head>
+<body>
+    <main class="offline-card">
+        <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="112" height="112">
+        <h1>{{ t('pwa.offline_title') }}</h1>
+        <p>{{ t('pwa.offline_message') }}</p>
+        <button class="offline-retry" type="button" onclick="window.location.reload()">{{ t('pwa.offline_retry') }}</button>
+        <p class="offline-langs">
+            <a href="/offline?lang=en">English</a> ·
+            <a href="/offline?lang=fr">Français</a> ·
+            <a href="/offline?lang=ar">العربية</a>
+        </p>
+    </main>
+</body>
+</html>

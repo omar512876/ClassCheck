@@ -20,6 +20,7 @@ from detector_settings import bp as detector_settings_bp
 from images import MAX_FILE_BYTES, MAX_PAGES_PER_STUDENT, cleanup_legacy_uploads
 from reports import bp as reports_bp
 from room import bp as room_bp
+from pwa import bp as pwa_bp
 from supabase_auth import (
     SupabaseAuthError,
     auth_request,
@@ -132,7 +133,11 @@ def select_appearance():
     g.font = _appearance_choice("font", APPEARANCE_FONTS)
 
 
-ONBOARDING_EXEMPT_ENDPOINTS = {"welcome", "logout", "static", "legal_page", "security_txt"}
+ONBOARDING_EXEMPT_ENDPOINTS = {
+    "welcome", "logout", "static", "legal_page", "security_txt",
+    # PWA shell assets must load even mid-onboarding (install/offline).
+    "pwa.manifest", "pwa.service_worker", "pwa.offline", "pwa.icon",
+}
 
 
 @app.before_request
@@ -252,6 +257,7 @@ app.register_blueprint(assignments_bp)
 app.register_blueprint(detector_settings_bp)
 app.register_blueprint(reports_bp)
 app.register_blueprint(room_bp)
+app.register_blueprint(pwa_bp)
 MAX_CHARS = 30000
 MAX_STUDENTS_PER_BATCH = 200
 MAX_NAME_LENGTH = 100

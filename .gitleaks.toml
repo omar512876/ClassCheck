@@ -4,10 +4,11 @@ title = "ClassCheck gitleaks"
 useDefault = true
 
 [allowlist]
-description = "Documented placeholders and fake test/CI values (see docs/SECRET_SCAN.md)"
+description = "Documented placeholders, fake test/CI values, and generated PWA icon image data (see docs/SECRET_SCAN.md, docs/PWA.md)"
 paths = [
     '''tests/''',
     '''\.env\.example$''',
+    '''^pwa_icons\.py$''',
 ]
 regexes = [
     '''user:pass@''',
