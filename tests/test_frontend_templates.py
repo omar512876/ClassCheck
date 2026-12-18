@@ -16,6 +16,7 @@ app = Flask(
 app.secret_key = "template-test-secret-key-at-least-32-bytes"
 CSRFProtect(app)
 app.jinja_env.globals["t"] = lambda key, **values: i18n.translate("en", key, **values)
+app.jinja_env.globals["format_date"] = i18n.format_date
 app.jinja_env.globals["current_lang"] = "en"
 app.jinja_env.globals["is_rtl"] = False
 for endpoint, rule in (
@@ -209,6 +210,28 @@ class FrontendTemplateTests(unittest.TestCase):
         self.assertIn('name="password"', html)
         self.assertIn('name="confirmation"', html)
         self.assertIn('name="csrf_token"', html)
+
+    def test_i18n_key_parity_and_localized_dates(self):
+        en = set(i18n.TRANSLATIONS["en"])
+        for lang in ("fr", "ar"):
+            self.assertEqual(en, set(i18n.TRANSLATIONS[lang]), lang)
+        from datetime import date
+
+        day = date(2026, 12, 15)
+        self.assertEqual(i18n.format_date(day, "en"), "15 Dec 2026")
+        self.assertEqual(i18n.format_date(day, "fr"), "15 déc. 2026")
+        self.assertEqual(i18n.format_date(day, "ar"), "15 ديسمبر 2026")
+        self.assertEqual(i18n.format_date("2026-12-15", "ar"), "15 ديسمبر 2026")
+        self.assertEqual(i18n.format_date(None, "ar"), "")
+
+    def test_nav_is_one_line_and_assignments_labels_localized(self):
+        css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+        self.assertNotIn(".site-nav { order: 3; flex-basis: 100%; flex-wrap: wrap;", css)
+        self.assertIn("overflow-x: auto", css)
+        tpl = (ROOT / "templates" / "assignments.html").read_text(encoding="utf-8")
+        self.assertNotIn('data-label="Created"', tpl)
+        self.assertNotIn("strftime", tpl)
+        self.assertIn("format_date(a.created_at)", tpl)
 
 
 if __name__ == "__main__":

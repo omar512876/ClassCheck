@@ -14,7 +14,7 @@
         {% endif %}
     </div>
 
-    <p class="notice" role="note">Text you check with a detector is sent to its API host. Do not use it for student work unless your school allows it.</p>
+    <p class="notice" role="note">{{ t('detectors_list.api_warning') }}</p>
 
     {% if detectors %}
         <section class="detector-list" aria-label="{{ t('detectors_list.saved_aria') }}">

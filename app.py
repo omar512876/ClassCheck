@@ -187,6 +187,7 @@ def inject_appearance():
 # from other templates, e.g. _components.html, can call it. i18n.t resolves
 # the language per request via flask.g, so a static global is safe.
 app.jinja_env.globals["t"] = i18n.t
+app.jinja_env.globals["format_date"] = i18n.format_date
 
 
 @app.before_request
@@ -384,7 +385,7 @@ def add_classroom():
         school_year = request.form.get("school_year", "").strip()
 
         if not name:
-            flash("Classroom name is required.")
+            flash(i18n.t("msg.classroom_name_required"))
             return render_template("add_classroom.html"), 400
 
         query(
@@ -443,7 +444,7 @@ def add_students(classroom_id):
         new_names = [n for n in names if n.casefold() not in existing]
         skipped = len(names) - len(new_names)
         if not new_names:
-            flash("Everyone on that list is already in this classroom.")
+            flash(i18n.t("msg.students_already_in"))
             return render_template("add_students.html", classroom=classroom), 400
 
         placeholders = ", ".join(["(%s, %s)"] * len(new_names))

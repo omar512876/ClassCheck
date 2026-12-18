@@ -4,6 +4,8 @@ import json
 import re
 
 import psycopg2
+
+import i18n
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
 from api_detectors import (
@@ -280,7 +282,7 @@ def create():
         )
     except (psycopg2.errors.UniqueViolation, psycopg2.errors.CheckViolation):
         return _edit_page(values, error="A detector with that name already exists, or the five-detector limit was reached.")
-    flash("Detector saved.")
+    flash(i18n.t("msg.detector_saved"))
     return redirect(url_for("detector_settings.edit", detector_id=rows[0]["id"]))
 
 
@@ -323,7 +325,7 @@ def edit(detector_id):
         )
     except psycopg2.errors.UniqueViolation:
         return _edit_page(values, detector_id, existing, "A detector with that name already exists.")
-    flash("Detector updated.")
+    flash(i18n.t("msg.detector_updated"))
     return redirect(url_for("detector_settings.index"))
 
 
@@ -336,7 +338,7 @@ def delete(detector_id):
         (detector_id, session["user_id"]),
         fetch=False,
     )
-    flash("Detector deleted.")
+    flash(i18n.t("msg.detector_deleted"))
     return redirect(url_for("detector_settings.index"))
 
 
@@ -349,7 +351,7 @@ def toggle(detector_id):
         (detector_id, session["user_id"]),
         fetch=False,
     )
-    flash("Detector updated.")
+    flash(i18n.t("msg.detector_updated"))
     return redirect(url_for("detector_settings.index"))
 
 
@@ -358,11 +360,11 @@ def toggle(detector_id):
 def test(detector_id):
     row = _owned_detector_or_404(detector_id)
     if not allow_teacher_call(session["user_id"]):
-        flash("Rate limit reached. Wait a minute before testing another detector.")
+        flash(i18n.t("msg.rate_limit_wait"))
         return redirect(url_for("detector_settings.edit", detector_id=detector_id)), 429
     result = ApiDetector(row).safe_analyze(TEST_SAMPLE)
     if result.get("error"):
-        flash(f"Test failed: {result['error']}")
+        flash(i18n.t("msg.test_failed", error=result["error"]))
     else:
-        flash(f"Connection successful. Score: {result['score']}/100.")
+        flash(i18n.t("msg.test_success", score=result["score"]))
     return redirect(url_for("detector_settings.edit", detector_id=detector_id))
