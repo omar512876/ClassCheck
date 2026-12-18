@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% from "_mascot.html" import empty_state %}
+
+{% block title %}{{ tr('room.index_title') }}{% endblock %}
+{% block main_width %}site-main--wide{% endblock %}
+
+{% block main %}
+    <div class="page-heading page-heading--row">
+        <div>
+            <h1 class="page-title">{{ tr('room.index_title') }}</h1>
+            <p class="lead">{{ tr('room.index_lead') }}</p>
+        </div>
+        <div class="heading-actions">
+            <a class="button button--secondary" href="{{ url_for('reports.index') }}">{{ t('nav.reports') }}</a>
+        </div>
+    </div>
+
+    <p class="report-note" role="note">
+        <strong>{{ t('reports.note_strong') }}</strong>
+        {{ t('reports.note_text') }}
+    </p>
+
+    {% if classrooms %}
+        <div class="table-paper">
+            <div class="table-scroll">
+                <table class="classroom-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ t('reports_index.col_class') }}</th>
+                            <th scope="col">{{ t('reports_index.col_year') }}</th>
+                            <th scope="col">{{ t('reports_index.col_students') }}</th>
+                            <th scope="col">{{ t('reports_index.col_assignments') }}</th>
+                            <th scope="col">{{ tr('room.index_title') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in classrooms %}
+                            <tr>
+                                <th scope="row">{{ c.name }}</th>
+                                <td data-label="{{ t('reports_index.col_year') }}">{{ c.school_year or "-" }}</td>
+                                <td data-label="{{ t('reports_index.col_students') }}"><span class="count-badge">{{ c.student_count }}</span></td>
+                                <td data-label="{{ t('reports_index.col_assignments') }}"><span class="count-badge">{{ c.assignment_count }}</span></td>
+                                <td class="table-action" data-label="{{ tr('room.index_title') }}">
+                                    <a class="button button--small" href="{{ url_for('room.class_room', classroom_id=c.id) }}">{{ tr('room.index_open') }}</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        {{ empty_state(tr('room.index_empty_title'), tr('room.index_empty_message'), action_url=url_for('add_classroom'), action_label=tr('room.index_empty_action')) }}
+    {% endif %}
+{% endblock %}

@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Kalam:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    {% block head %}{% endblock %}
 </head>
 <body>
     <a class="skip-link" href="#main-content">{{ t('legal.skip_to_content') }}</a>
@@ -23,6 +24,7 @@
                         <a href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' %} aria-current="page"{% endif %}>{{ t('nav.classrooms') }}</a>
                         <a href="{{ url_for('assignments.index') }}"{% if request.endpoint == 'assignments.index' %} aria-current="page"{% endif %}>{{ t('nav.assignments') }}</a>
                         <a href="{{ url_for('reports.index') }}"{% if request.endpoint == 'reports.index' %} aria-current="page"{% endif %}>{{ t('nav.reports') }}</a>
+                        <a href="{{ url_for('room.index') }}"{% if request.endpoint in ('room.index', 'room.class_room') %} aria-current="page"{% endif %}>{{ t('nav.room_3d') }}</a>
                         <a href="{{ url_for('analyze') }}"{% if request.endpoint == 'analyze' %} aria-current="page"{% endif %}>{{ t('nav.quick_check') }}</a>
                     {% else %}
                         <a href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>{{ t('nav.login') }}</a>

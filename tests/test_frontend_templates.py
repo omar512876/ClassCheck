@@ -36,6 +36,7 @@ for endpoint, rule in (
     ("add_classroom", "/classrooms/add"),
     ("detector_settings.index", "/settings/detectors"),
     ("reports.index", "/reports"),
+    ("room.index", "/room"),
 ):
     app.add_url_rule(rule, endpoint=endpoint, view_func=lambda: "")
 for endpoint, rule in (("assignments.index", "/assignments"), ("assignments.new", "/assignments/new")):
@@ -43,6 +44,11 @@ for endpoint, rule in (("assignments.index", "/assignments"), ("assignments.new"
 app.add_url_rule(
     "/classrooms/<int:classroom_id>/students/add",
     endpoint="add_students",
+    view_func=lambda classroom_id: "",
+)
+app.add_url_rule(
+    "/room/class/<int:classroom_id>",
+    endpoint="room.class_room",
     view_func=lambda classroom_id: "",
 )
 app.add_url_rule(
