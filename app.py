@@ -613,10 +613,18 @@ def login():
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
 
-        if not email:
-            return apology(i18n.t("msg.must_email"), 403)
-        if not password:
-            return apology(i18n.t("msg.must_password"), 403)
+        if not email or not password:
+            return (
+                render_template(
+                    "login.html",
+                    notice=i18n.t(
+                        "msg.must_email" if not email else "msg.must_password"
+                    ),
+                    password_reset=False,
+                    account_deleted=False,
+                ),
+                400,
+            )
 
         try:
             response = auth_request(
