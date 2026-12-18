@@ -7,6 +7,8 @@ from detectors.bert_classifier import DistilBertDetector
 from detectors.perplexity import Perplexity
 from werkzeug.exceptions import NotFound
 
+import i18n
+
 
 with (
     patch.object(Perplexity, "__init__", lambda self: None),
@@ -168,7 +170,10 @@ class SecurityControlTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 503)
-        self.assertIn("SUPABASE_AUTH_REDIRECT_URL", response.get_data(as_text=True))
+        self.assertIn(
+            i18n.translate("en", "supabase.redirect_not_configured"),
+            response.get_data(as_text=True),
+        )
         auth_request.assert_not_called()
 
     def test_registration_requires_terms_and_authority_consent(self):

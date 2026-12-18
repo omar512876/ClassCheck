@@ -40,27 +40,28 @@ class AuthErrorResponseTests(unittest.TestCase):
         self.assertNotIn("Something went wrong", body)
         self.assertNotIn("403", body)
 
-    def test_login_rejection_explains_legacy_account_registration(self):
+    def test_login_rejection_shows_inline_friendly_error(self):
         body, status = self.response(SupabaseAuthError("request_rejected", 400))
 
-        self.assertEqual(status, 403)
-        self.assertIn("register again with", body)
-        self.assertIn("the same email", body)
+        self.assertEqual(status, 401)
+        self.assertIn(i18n.translate("en", "auth.login_failure"), body)
+        self.assertIn('<h1 class="page-title">Log in</h1>', body)
+        self.assertNotIn("Something went wrong", body)
 
     def test_unconfigured_auth_returns_service_unavailable(self):
         body, status = self.response(SupabaseAuthError("not_configured"), "register")
 
         self.assertEqual(status, 503)
-        self.assertIn("Supabase Auth is not configured", body)
+        self.assertIn(i18n.translate("en", "supabase.not_configured"), body)
 
-    def test_account_delete_explains_missing_server_key(self):
+    def test_account_delete_unavailable_returns_friendly_message(self):
         body, status = self.response(
             SupabaseAuthError("service_key_not_configured"),
             "delete_account",
         )
 
         self.assertEqual(status, 503)
-        self.assertIn("SUPABASE_SERVICE_ROLE_KEY", body)
+        self.assertIn(i18n.translate("en", "supabase.delete_unavailable"), body)
 
     def test_password_reset_requires_a_configured_redirect_origin(self):
         body, status = self.response(
@@ -69,7 +70,7 @@ class AuthErrorResponseTests(unittest.TestCase):
         )
 
         self.assertEqual(status, 503)
-        self.assertIn("APP_BASE_URL", body)
+        self.assertIn(i18n.translate("en", "supabase.reset_not_configured"), body)
 
 
 if __name__ == "__main__":

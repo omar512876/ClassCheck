@@ -138,7 +138,10 @@ class ForgotPasswordTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 503)
-        self.assertIn("APP_BASE_URL", response.get_data(as_text=True))
+        self.assertIn(
+            i18n.translate("en", "supabase.reset_not_configured"),
+            response.get_data(as_text=True),
+        )
         auth_request.assert_not_called()
 
     def test_rate_limits_are_still_surfaced(self):
