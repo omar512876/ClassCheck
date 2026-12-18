@@ -368,6 +368,14 @@ def dashboard():
     """, (session["user_id"],))
     return render_template("dashboard.html", classrooms=classrooms)
 
+
+@app.route("/3d-class")
+@login_required
+def class_3d():
+    """Isolated 3D classroom: Three.js loads only on this page, after the
+    teacher presses the 3D Class nav link. No other page loads 3D code."""
+    return render_template("3d_class.html")
+
 @app.route("/classrooms/add", methods=["GET", "POST"])
 @login_required
 def add_classroom():

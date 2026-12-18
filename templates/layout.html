@@ -23,6 +23,7 @@
                         <a href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' %} aria-current="page"{% endif %}>{{ t('nav.classrooms') }}</a>
                         <a href="{{ url_for('assignments.index') }}"{% if request.endpoint == 'assignments.index' %} aria-current="page"{% endif %}>{{ t('nav.assignments') }}</a>
                         <a href="{{ url_for('reports.index') }}"{% if request.endpoint == 'reports.index' %} aria-current="page"{% endif %}>{{ t('nav.reports') }}</a>
+                        <a href="{{ url_for('class_3d') }}"{% if request.endpoint == 'class_3d' %} aria-current="page"{% endif %}>3D Class</a>
                         <a href="{{ url_for('analyze') }}"{% if request.endpoint == 'analyze' %} aria-current="page"{% endif %}>{{ t('nav.quick_check') }}</a>
                     {% else %}
                         <a href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>{{ t('nav.login') }}</a>
