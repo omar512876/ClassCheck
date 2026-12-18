@@ -1,0 +1,91 @@
+/* ClassCheck PWA install banner. Kept in its own file so the PWA work does
+ * not collide with nav/copy styling changes. Brand: paper #FFF8E8, ink
+ * #332F2A, tomato #D86B4E. Touch targets are at least 44px (2.75rem). */
+
+.pwa-install {
+  position: fixed;
+  inset-inline: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 0.75rem 0.9rem;
+  background: #fff8e8;
+  color: #332f2a;
+  border: 2px solid #332f2a;
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 rgb(51 47 42 / 25%);
+  font: inherit;
+}
+
+.pwa-install[hidden] {
+  display: none;
+}
+
+.pwa-install__icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.pwa-install__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pwa-install__title {
+  margin: 0;
+  font-family: "Kalam", "Patrick Hand", system-ui, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.pwa-install__hint {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.pwa-install__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pwa-install__button,
+.pwa-install__dismiss {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.55rem 0.95rem;
+  border: 2px solid #332f2a;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pwa-install__button {
+  background: #d86b4e;
+  color: #fff8e8;
+}
+
+.pwa-install__dismiss {
+  background: transparent;
+  color: #332f2a;
+}
+
+@media (max-width: 30rem) {
+  .pwa-install {
+    flex-wrap: wrap;
+  }
+
+  .pwa-install__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
