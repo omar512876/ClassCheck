@@ -78,7 +78,17 @@ def apology(message, code=400):
 
 
 def _login_auth_failure():
-    return apology(t("auth.login_failure"), 403)
+    # Friendly inline error on the login form, not a 403 error page.
+    # Same message for wrong email or password (no account enumeration).
+    return (
+        render_template(
+            "login.html",
+            notice=t("auth.login_failure"),
+            password_reset=False,
+            account_deleted=False,
+        ),
+        401,
+    )
 
 
 def auth_error_response(error, operation):

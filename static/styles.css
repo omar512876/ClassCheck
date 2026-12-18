@@ -284,7 +284,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    width: min(100% - 2rem, 56rem);
+    width: min(100% - 2rem, 72rem);
     margin-inline: auto;
     padding-block: 0.75rem;
 }
@@ -299,10 +299,17 @@ body {
 
 .site-nav {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 0.4rem 1rem;
+    gap: 0.4rem 1.1rem;
     margin-left: auto;
+    white-space: nowrap;
+}
+.brand { flex: none; }
+@media (max-width: 56rem) {
+    .site-header-inner { flex-wrap: wrap; }
+    .site-nav { order: 3; flex-basis: 100%; flex-wrap: wrap; margin-left: 0; white-space: normal; }
+    .profile-icon { order: 2; margin-left: auto; }
 }
 
 .site-nav form { margin: 0; }
