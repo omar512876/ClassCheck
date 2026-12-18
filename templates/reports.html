@@ -25,6 +25,7 @@
                         </select>
                     </label>
                 {% endif %}
+                <a class="button button--secondary button--small" href="{{ url_for('room.class_room', classroom_id=classroom.id) }}">{{ t('reports.open_3d_room') }}</a>
                 <details class="report-export">
                     <summary class="button button--secondary button--small">{{ t('reports.export') }}</summary>
                     <div class="report-export__menu">

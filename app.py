@@ -19,6 +19,7 @@ from api_detectors import ApiDetector, allow_teacher_call, parse_detector_url, v
 from detector_settings import bp as detector_settings_bp
 from images import MAX_FILE_BYTES, MAX_PAGES_PER_STUDENT, cleanup_legacy_uploads
 from reports import bp as reports_bp
+from room import bp as room_bp
 from supabase_auth import (
     SupabaseAuthError,
     auth_request,
@@ -250,6 +251,7 @@ app.config["DETECTORS"] = DETECTORS  # used by the assignments blueprint
 app.register_blueprint(assignments_bp)
 app.register_blueprint(detector_settings_bp)
 app.register_blueprint(reports_bp)
+app.register_blueprint(room_bp)
 MAX_CHARS = 30000
 MAX_STUDENTS_PER_BATCH = 200
 MAX_NAME_LENGTH = 100

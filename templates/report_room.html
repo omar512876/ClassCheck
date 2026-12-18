@@ -1,0 +1,169 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ tr('room.title') }} · {{ classroom.name }}{% endblock %}
+{% block main_width %}site-main--wide{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css') }}">
+{% endblock %}
+
+{% block main %}
+    <div class="page-heading page-heading--row room-heading">
+        <div>
+            <a class="back-link" href="{{ url_for('room.index') }}">{{ tr('room.back_rooms') }}</a>
+            <h1 class="page-title">{{ classroom.name }}</h1>
+            <p class="lead">{{ tr('room.lead') }}</p>
+        </div>
+        <div class="heading-actions">
+            <a class="button button--secondary button--small" href="{{ url_for('reports.class_page', classroom_id=classroom.id) }}">{{ tr('room.back_grid') }}</a>
+        </div>
+    </div>
+
+    <p class="report-note" role="note">
+        <strong>{{ t('reports.note_strong') }}</strong>
+        {{ t('reports.note_text_full') }}
+    </p>
+
+    <div class="room-finder">
+        <div class="room-search">
+            <label for="room-search">{{ tr('room.search_label') }}</label>
+            <input type="search" id="room-search" placeholder="{{ tr('room.search_placeholder') }}" autocomplete="off">
+            <div class="room-search-results" id="room-search-results" role="listbox" aria-label="{{ tr('room.search_label') }}"></div>
+        </div>
+        <div class="room-band-filter">
+            <label for="room-band">{{ tr('room.band_filter_label') }}</label>
+            <select id="room-band">
+                <option value="all">{{ tr('room.band_all') }}</option>
+                <option value="low">{{ tr('room.band_low') }}</option>
+                <option value="mixed">{{ tr('room.band_mixed') }}</option>
+                <option value="high">{{ tr('room.band_high') }}</option>
+                <option value="missing">{{ tr('room.band_missing') }}</option>
+            </select>
+        </div>
+        <div class="room-views" role="group" aria-label="{{ tr('room.view_overview') }}">
+            <button type="button" class="button button--secondary button--small" id="room-view-overview">{{ tr('room.view_overview') }}</button>
+            <button type="button" class="button button--secondary button--small" id="room-view-teacher">{{ tr('room.view_teacher') }}</button>
+        </div>
+    </div>
+
+    <div class="room-toolbar">
+        <div class="room-controls" role="group" aria-label="{{ tr('room.controls_aria') }}">
+            <button type="button" class="button button--secondary button--small room-toggle" id="room-arrange" aria-pressed="false">{{ tr('room.arrange') }}</button>
+            <button type="button" class="button button--secondary button--small" id="room-reset">{{ tr('room.reset') }}</button>
+            <button type="button" class="button button--secondary button--small room-toggle" id="room-hide-names" aria-pressed="false">{{ tr('room.hide_names') }}</button>
+        </div>
+        <div class="room-student-nav" role="group" aria-label="{{ tr('room.student_nav_aria') }}">
+            <button type="button" class="button button--secondary button--small" id="room-prev" disabled>{{ tr('room.prev_student') }}</button>
+            <span class="room-student-pos" id="room-student-pos">{{ tr('room.no_students_short') }}</span>
+            <button type="button" class="button button--secondary button--small" id="room-next" disabled>{{ tr('room.next_student') }}</button>
+        </div>
+    </div>
+    <p class="room-hint muted">{{ tr('room.controls_hint') }}</p>
+
+    <div class="room-timeline">
+        <label for="room-timeline">{{ tr('room.timeline_label') }}</label>
+        <input type="range" id="room-timeline" min="0" max="0" step="1" value="0" disabled>
+        <output id="room-timeline-value" for="room-timeline">{{ tr('room.no_assignments') }}</output>
+    </div>
+
+    <section class="room-stage" id="room-stage" aria-label="{{ tr('room.title') }}">
+        <canvas id="room-canvas" class="room-canvas" tabindex="0" aria-label="{{ tr('room.canvas_aria') }}"></canvas>
+        <p class="room-loading" id="room-loading">{{ tr('room.loading') }}</p>
+        <p class="room-empty-hint" id="room-empty-hint" hidden>{{ tr('room.no_students') }}</p>
+        <div class="room-fallback" id="room-fallback" hidden>
+            <h2>{{ tr('room.fallback_title') }}</h2>
+            <p>{{ tr('room.fallback_text') }}</p>
+            <a class="button button--secondary button--small" href="{{ url_for('reports.class_page', classroom_id=classroom.id) }}">{{ tr('room.fallback_action') }}</a>
+        </div>
+        <aside class="room-card" id="room-card" role="dialog" aria-modal="false" aria-labelledby="room-card-title" hidden>
+            <div class="room-card-top">
+                <p class="room-card-eyebrow" id="room-card-eyebrow"></p>
+                <button type="button" class="room-card-close" id="room-card-close" aria-label="{{ tr('room.card_close_aria') }}">×</button>
+            </div>
+            <h2 class="room-card-title" id="room-card-title"></h2>
+            <p class="room-card-context" id="room-card-context"></p>
+            <div class="room-card-body" id="room-card-body"></div>
+        </aside>
+    </section>
+    <p class="room-status muted" id="room-status" role="status" aria-live="polite"></p>
+    <noscript>
+        <p class="muted"><a href="{{ url_for('reports.class_page', classroom_id=classroom.id) }}">{{ tr('room.fallback_action') }}</a></p>
+    </noscript>
+
+    <div id="room-config" data-class-id="{{ classroom.id }}" data-teacher-id="{{ session.get('user_id') }}" data-grid-url="{{ url_for('reports.class_page', classroom_id=classroom.id) }}" hidden></div>
+    <script type="application/json" id="report-data">{{ report|tojson }}</script>
+    <script type="application/json" id="room-strings">{{ {
+        "summary_students": tr('room.summary_students'),
+        "summary_assignments": tr('room.summary_assignments'),
+        "summary_analyzed": tr('room.summary_analyzed'),
+        "summary_missing": tr('room.summary_missing'),
+        "summary_average": tr('room.summary_average'),
+        "summary_attention": tr('room.summary_attention'),
+        "summary_changed": tr('room.summary_changed'),
+        "student_average": tr('room.student_average'),
+        "student_missing": tr('room.student_missing'),
+        "student_disagree": tr('room.student_disagree'),
+        "hidden_student": tr('room.hidden_student'),
+        "student_context": tr('room.student_context'),
+        "assignment_due": tr('room.assignment_due'),
+        "assignment_no_due": tr('room.assignment_no_due'),
+        "no_score": tr('room.no_score'),
+        "band_low": tr('room.band_low'),
+        "band_mixed": tr('room.band_mixed'),
+        "band_high": tr('room.band_high'),
+        "band_missing": tr('room.band_missing'),
+        "disagree_flag": tr('room.disagree_flag'),
+        "changed_flag": tr('room.changed_flag'),
+        "open_in_grid": tr('room.open_in_grid'),
+        "card_disclaimer": tr('room.card_disclaimer'),
+        "no_assignments_yet": tr('room.no_assignments_yet'),
+        "assignment_average": tr('room.assignment_average'),
+        "assignment_missing": tr('room.assignment_missing'),
+        "assignment_no_scores": tr('room.assignment_no_scores'),
+        "visible_note": tr('room.visible_note'),
+        "class_context": tr('room.class_context'),
+        "eyebrow_student": tr('room.eyebrow_student'),
+        "eyebrow_teacher": tr('room.eyebrow_teacher'),
+        "eyebrow_board": tr('room.eyebrow_board'),
+        "eyebrow_clock": tr('room.eyebrow_clock'),
+        "eyebrow_window": tr('room.eyebrow_window'),
+        "eyebrow_door": tr('room.eyebrow_door'),
+        "eyebrow_bookshelf": tr('room.eyebrow_bookshelf'),
+        "eyebrow_plant": tr('room.eyebrow_plant'),
+        "teacher_title": tr('room.teacher_title'),
+        "teacher_note": tr('room.teacher_note'),
+        "board_title": tr('room.board_title'),
+        "clock_title": tr('room.clock_title'),
+        "clock_context": tr('room.clock_context'),
+        "window_title": tr('room.window_title'),
+        "window_context": tr('room.window_context'),
+        "door_title": tr('room.door_title'),
+        "door_context": tr('room.door_context'),
+        "door_text": tr('room.door_text'),
+        "door_action": tr('room.door_action'),
+        "bookshelf_title": tr('room.bookshelf_title'),
+        "bookshelf_context": tr('room.bookshelf_context'),
+        "plant_title": tr('room.plant_title'),
+        "plant_context": tr('room.plant_context'),
+        "plant_note": tr('room.plant_note'),
+        "unknown": tr('room.unknown'),
+        "timeline_output": tr('room.timeline_output'),
+        "timeline_output_due": tr('room.timeline_output_due'),
+        "timeline_status": tr('room.timeline_status'),
+        "no_assignments": tr('room.no_assignments'),
+        "no_students": tr('room.no_students'),
+        "no_students_short": tr('room.no_students_short'),
+        "student_position": tr('room.student_position'),
+        "seats_saved": tr('room.seats_saved'),
+        "seats_reset": tr('room.seats_reset'),
+        "arrange_on": tr('room.arrange_on'),
+        "arrange_off": tr('room.arrange_off'),
+        "search_none": tr('room.search_none'),
+        "loading_slow": tr('room.loading_slow'),
+        "try_again": tr('room.try_again')
+    }|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='vendor/three.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/room.js') }}" defer></script>
+{% endblock %}
