@@ -11,7 +11,7 @@
         <div>
             <h1 class="page-title">{{ assignment.title }}</h1>
             <p class="lead">{{ t('assignment_detail.lead') }}</p>
-            {% if assignment.due_date %}<p class="field-hint">{{ t('assignment_detail.due', date=assignment.due_date) }}</p>{% endif %}
+            {% if assignment.due_date %}<p class="field-hint">{{ t('assignment_detail.due', date=format_date(assignment.due_date)) }}</p>{% endif %}
         </div>
         <div class="heading-actions">
             {% if counts.analyzed %}
@@ -48,7 +48,7 @@
                 </form>
             {% endif %}
         </div>
-        {% if ready %}<p class="field-hint">Analysis can take a few seconds per student. Keep this tab open.</p>
+        {% if ready %}<p class="field-hint">{{ t('assignment_detail.analysis_wait') }}</p>
         <div id="loading" class="thinking-status" role="status" aria-live="polite" hidden>
             {{ mascot('thinking', 120) }}
             <p>{{ t('analyze.thinking') }}</p>
@@ -65,7 +65,7 @@
                         <th scope="col">{{ t('assignment_detail.col_status') }}</th>
                         <th scope="col">{{ t('assignment_detail.col_pages') }}</th>
                         <th scope="col">{{ t('assignment_detail.col_result') }}</th>
-                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        <th scope="col"><span class="visually-hidden">{{ t('report.col_actions') }}</span></th>
                     </tr></thead>
                     <tbody>
                     {% for s in c.students %}

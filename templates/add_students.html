@@ -16,7 +16,7 @@
             <textarea id="names" name="names" class="autogrow" rows="1" required autofocus
                       autocomplete="off" spellcheck="false"
                       data-autogrow data-count-target="names-count" data-count-unit="student"
-                      placeholder="Type a name, then press Enter">{{ request.form.get('names', '') }}</textarea>
+                      placeholder="{{ t('students.names_placeholder') }}">{{ request.form.get('names', '') }}</textarea>
             <p class="field-hint"><span id="names-count" aria-live="polite">{{ t('students.count', count=0) }}</span> · {{ t('students.hint') }}</p>
         </div>
         <div class="form-actions">

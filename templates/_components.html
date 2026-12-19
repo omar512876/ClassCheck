@@ -20,7 +20,7 @@
 {% macro score_bar(score, label) %}
     {% set value = score|float %}
     {% set level = 'low' if value < 35 else ('mid' if value < 65 else 'high') %}
-    <div class="score-bar" role="img" aria-label="{{ label }}: {{ value|round|int }} out of 100">
+    <div class="score-bar" role="img" aria-label="{{ t('components.score_aria', label=label, value=value|round|int) }}">
         <div class="score-bar-track">
             <div class="score-bar-fill meter__fill score-bar-fill--{{ level }}" style="--v: {{ (value / 100) | round(3) }}"></div>
         </div>

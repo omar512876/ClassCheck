@@ -209,8 +209,8 @@
                                         aria-label="{{ t('reports.col_aria', title=a.title) }}">
                                     <span class="col-title">{{ a.title }}</span>
                                     <span class="col-meta">
-                                        {% if a.due_date %}{{ t('reports.due', date=a.due_date) }}{% else %}{{ t('reports.no_due_date') }}{% endif %}
-                                        {% if a.average is not none %} · avg {{ a.average|round|int }}{% endif %}
+                                        {% if a.due_date %}{{ t('reports.due', date=format_date(a.due_date)) }}{% else %}{{ t('reports.no_due_date') }}{% endif %}
+                                        {% if a.average is not none %} {{ t('reports.avg_suffix', avg=a.average|round|int) }}{% endif %}
                                     </span>
                                 </button>
                             </th>
@@ -251,7 +251,7 @@
                                             data-changed="{{ '1' if cell.changed else '0' }}"
                                             {% if cell.submission_id %}data-open="submission-{{ cell.submission_id }}"{% else %}aria-disabled="true"{% endif %}
                                             tabindex="{% if row_index == 0 and loop.index0 == 0 %}0{% else %}-1{% endif %}"
-                                            aria-label="{{ student.name }}, {{ cell.assignment_title }}: {% if cell.score is not none %}{{ cell.score|round|int }} out of 100, {{ cell.band_label }}{% if cell.disagree %}, detectors disagree{% endif %}{% if cell.changed %}, changed from their own earlier work{% endif %}{% else %}{{ cell.status_label }}{% endif %}{% if cell.date %}, {{ cell.date }}{% endif %}">
+                                            aria-label="{{ student.name }}, {{ cell.assignment_title }}: {% if cell.score is not none %}{{ t('reports.aria_score', score=cell.score|round|int) }}, {{ t('pill.high') if cell.band == 'high' else t('reports.band_mixed') if cell.band == 'mixed' else t('pill.low') if cell.band == 'low' else cell.band_label }}{% if cell.disagree %}, {{ t('reports.aria_disagree') }}{% endif %}{% if cell.changed %}, {{ t('reports.aria_changed') }}{% endif %}{% else %}{{ t('status.' ~ cell.status) if cell.status in ('missing','late','submitted','excluded') else cell.status_label }}{% endif %}{% if cell.date %}, {{ format_date(cell.date) }}{% endif %}">
                                         {% if cell.score is not none %}
                                             <span class="cell-score">{{ cell.score|round|int }}</span>
                                             <span class="cell-band">
@@ -288,10 +288,10 @@
     <aside class="report-drawer" id="report-drawer" role="dialog" aria-modal="false"
            aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">
         <div class="drawer-top">
-            <p class="drawer-eyebrow" id="drawer-scope">Report</p>
+            <p class="drawer-eyebrow" id="drawer-scope">{{ t('reports.drawer_default_title') }}</p>
             <button type="button" class="drawer-close" id="drawer-close" aria-label="{{ t('reports.drawer_close_aria') }}">×</button>
         </div>
-        <h2 class="drawer-title" id="drawer-title">Report</h2>
+        <h2 class="drawer-title" id="drawer-title">{{ t('reports.drawer_default_title') }}</h2>
         <p class="drawer-context" id="drawer-context"></p>
         <div class="drawer-body" id="drawer-body" aria-live="polite"></div>
     </aside>

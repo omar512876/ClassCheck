@@ -17,19 +17,19 @@
         <div class="table-paper"><div class="table-scroll">
             <table class="classroom-table">
                 <thead><tr>
-                    <th scope="col">Title</th>
+                    <th scope="col">{{ t('assignments.col_title') }}</th>
                     <th scope="col">{{ t('assignments.col_created') }}</th>
                     <th scope="col">{{ t('assignments.col_analyzed') }}</th>
                     <th scope="col">{{ t('assignments.col_flagged') }}</th>
-                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    <th scope="col"><span class="visually-hidden">{{ t('report.col_actions') }}</span></th>
                 </tr></thead>
                 <tbody>
                 {% for a in assignments %}
                     <tr{% if loop.index0 < 6 %} data-reveal style="--i:{{ loop.index0 }}"{% endif %}>
-                        <th scope="row">{{ a.title }}</th>
-                        <td data-label="Created">{{ a.created_at.strftime('%d %b %Y') }}</td>
-                        <td data-label="Analyzed"><span class="count-badge">{{ a.analyzed }} / {{ a.in_scope }}</span></td>
-                        <td data-label="Worth a closer look">{% if a.analyzed %}<span class="count-badge">{{ a.flagged }}</span>{% else %}-{% endif %}</td>
+                        <th scope="row"><bdi>{{ a.title }}</bdi></th>
+                        <td data-label="{{ t('assignments.col_created') }}"><bdi>{{ format_date(a.created_at) }}</bdi></td>
+                        <td data-label="{{ t('assignments.col_analyzed') }}"><span class="count-badge">{{ a.analyzed }} / {{ a.in_scope }}</span></td>
+                        <td data-label="{{ t('assignments.col_flagged') }}">{% if a.analyzed %}<span class="count-badge">{{ a.flagged }}</span>{% else %}-{% endif %}</td>
                         <td class="table-action">
                             <a class="button button--small button--secondary" href="{{ url_for('assignments.detail', assignment_id=a.id) }}">{{ t('assignments.open') }}</a>
                         </td>

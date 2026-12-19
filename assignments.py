@@ -12,6 +12,7 @@ from flask import (
 )
 
 import analysis_runs
+import i18n
 import ocr
 import rollups
 import scoring
@@ -449,14 +450,14 @@ def capture(assignment_id, student_id):
 
     if request.method == "POST":
         if sub["status"] == "excluded":
-            flash("This student is excluded from the assignment. Include them again first.")
+            flash(i18n.t("msg.excluded_include_first"))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
         action = request.form.get("action")
         if action == "text":
             text = (request.form.get("manual_text") or "").strip()
             if not text:
-                flash("Type or paste the student's text first.")
+                flash(i18n.t("msg.type_text_first"))
                 return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
             if len(text) > MAX_TRANSCRIPT_CHARS:
                 return apology(f"Text is limited to {MAX_TRANSCRIPT_CHARS:,} characters.", 400)
@@ -475,7 +476,7 @@ def capture(assignment_id, student_id):
                 ),
                 ("DELETE FROM submission_results WHERE submission_id = %s", (sub["id"],)),
             ])
-            flash("Text saved. It will be analyzed with the assignment's detectors.")
+            flash(i18n.t("msg.text_saved"))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
         if action == "confirm":
@@ -484,11 +485,11 @@ def capture(assignment_id, student_id):
                 (sub["id"],),
             )
             if sub["status"] != "review" or not pages:
-                flash("Upload and review at least one page before confirming the transcript.")
+                flash(i18n.t("msg.review_page_first"))
                 return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
             text = (request.form.get("review_text") or "").strip()
             if not text:
-                flash("The transcript is empty. Correct it or add readable text before confirming.")
+                flash(i18n.t("msg.transcript_empty_fix"))
                 return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
             if len(text) > MAX_TRANSCRIPT_CHARS:
                 return apology(f"Text is limited to {MAX_TRANSCRIPT_CHARS:,} characters.", 400)
@@ -509,7 +510,7 @@ def capture(assignment_id, student_id):
                 ("DELETE FROM submission_pages WHERE submission_id = %s", (sub["id"],)),
                 ("DELETE FROM submission_results WHERE submission_id = %s", (sub["id"],)),
             ])
-            flash("Transcript confirmed. It is ready for analysis.")
+            flash(i18n.t("msg.transcript_confirmed"))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
         files = [f for f in request.files.getlist("photos") if f and f.filename]
@@ -518,7 +519,7 @@ def capture(assignment_id, student_id):
             (sub["id"],),
         )[0]
         if not files:
-            flash("Choose or take at least one photo.")
+            flash(i18n.t("msg.choose_photo"))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
         existing_count = existing["n"] if sub["status"] == "review" else 0
         if existing_count + len(files) > MAX_PAGES_PER_STUDENT:
@@ -527,7 +528,7 @@ def capture(assignment_id, student_id):
             except RuntimeError:
                 current_app.logger.warning("Could not close an over-limit upload stream.")
                 return apology("The upload could not be cleaned up. Try again.", 500)
-            flash(f"A student can have at most {MAX_PAGES_PER_STUDENT} pages.")
+            flash(i18n.t("msg.max_pages", max=MAX_PAGES_PER_STUDENT))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
         try:
@@ -540,12 +541,12 @@ def capture(assignment_id, student_id):
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
         except Exception as error:
             current_app.logger.warning("Unexpected OCR upload failure (type=%s)", type(error).__name__)
-            flash("The images could not be processed. Try again or enter the text manually.")
+            flash(i18n.t("msg.images_failed"))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
         extracted_length = sum(len(page_text) for page_text, _ in recognized) + 2 * max(0, len(recognized) - 1)
         if extracted_length > MAX_TRANSCRIPT_CHARS:
-            flash(f"The extracted text is over the {MAX_TRANSCRIPT_CHARS:,}-character limit. Upload fewer pages.")
+            flash(i18n.t("msg.text_over_limit", limit=f"{MAX_TRANSCRIPT_CHARS:,}"))
             return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
         page_start = existing["last"] if sub["status"] == "review" else 0
@@ -574,7 +575,7 @@ def capture(assignment_id, student_id):
             ("DELETE FROM submission_results WHERE submission_id = %s", (sub["id"],)),
         ])
         execute_many(statements)
-        flash(f"Read {len(recognized)} image(s). Review and confirm the transcript below.")
+        flash(i18n.t("msg.read_images", count=len(recognized)))
 
         if request.form.get("then") == "next":
             nxt = next(
@@ -583,7 +584,7 @@ def capture(assignment_id, student_id):
             )
             if nxt:
                 return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=nxt["student_id"]))
-            flash("That was the last student still waiting. Review transcripts before analysis.")
+            flash(i18n.t("msg.last_student_done"))
             return redirect(url_for("assignments.detail", assignment_id=assignment_id))
         return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
@@ -613,7 +614,7 @@ def replace_page(assignment_id, student_id, page_id):
         abort(404)
     upload = request.files.get("photo")
     if not upload or not upload.filename:
-        flash("Choose a replacement image.")
+        flash(i18n.t("msg.choose_replacement"))
         return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
     try:
         page_text, page_confidence = recognize_uploads([upload])[0]
@@ -625,7 +626,7 @@ def replace_page(assignment_id, student_id, page_id):
         return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
     except Exception as error:
         current_app.logger.warning("Unexpected OCR replacement failure (type=%s)", type(error).__name__)
-        flash("The replacement image could not be processed. Try again or edit the transcript.")
+        flash(i18n.t("msg.replacement_failed"))
         return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
     other_pages = query(
         "SELECT page_text FROM submission_pages WHERE submission_id = %s AND id <> %s",
@@ -633,14 +634,14 @@ def replace_page(assignment_id, student_id, page_id):
     )
     combined_length = sum(len(page["page_text"]) for page in other_pages) + len(page_text)
     if combined_length + 2 * len(other_pages) > MAX_TRANSCRIPT_CHARS:
-        flash(f"The replacement would exceed the {MAX_TRANSCRIPT_CHARS:,}-character transcript limit.")
+        flash(i18n.t("msg.replacement_over_limit", limit=f"{MAX_TRANSCRIPT_CHARS:,}"))
         return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
     query(
         "UPDATE submission_pages SET page_text = %s, ocr_confidence = %s WHERE id = %s AND submission_id = %s",
         (page_text, page_confidence, page_id, sub["id"]),
         fetch=False,
     )
-    flash("Page replaced. Review the updated transcript.")
+    flash(i18n.t("msg.page_replaced"))
     return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
 
@@ -665,7 +666,7 @@ def delete_page(assignment_id, student_id, page_id):
                 (sub["id"],),
                 fetch=False,
             )
-        flash("Page removed.")
+        flash(i18n.t("msg.page_removed"))
     return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
 
 
@@ -676,7 +677,7 @@ def set_status(assignment_id, student_id):
     action = request.form.get("action")
     if action == "exclude":
         query("UPDATE submissions SET status = 'excluded' WHERE id = %s", (sub["id"],), fetch=False)
-        flash(f"{sub['student_name']} is excluded from this assignment.")
+        flash(i18n.t("msg.student_excluded", name=sub["student_name"]))
     elif action == "include":
         query(
             """
@@ -692,7 +693,7 @@ def set_status(assignment_id, student_id):
             (sub["id"],),
             fetch=False,
         )
-        flash(f"{sub['student_name']} is included again.")
+        flash(i18n.t("msg.student_included", name=sub["student_name"]))
     else:
         abort(400)
     return redirect(url_for("assignments.detail", assignment_id=assignment_id))
@@ -711,7 +712,7 @@ def analyze_all(assignment_id):
         (assignment_id,),
     )
     if not todo:
-        flash("Nothing to analyze yet. Capture some work first.")
+        flash(i18n.t("msg.nothing_to_analyze"))
         return redirect(url_for("assignments.detail", assignment_id=assignment_id))
 
     detectors = current_app.config["DETECTORS"]
@@ -721,7 +722,7 @@ def analyze_all(assignment_id):
         ok, _ = process_submission(sub, detectors, custom_detectors)
         done += ok
         failed += not ok
-    flash(f"Analyzed {done} submission(s)." + (f" {failed} could not be read; open them to fix." if failed else ""))
+    flash(i18n.t("msg.analyzed_count", done=done) + (i18n.t("msg.analyzed_failed_suffix", failed=failed) if failed else ""))
     return redirect(url_for("assignments.report", assignment_id=assignment_id))
 
 
@@ -759,7 +760,7 @@ def report(assignment_id):
 def student_report(assignment_id, student_id):
     sub = get_owned_submission_or_404(assignment_id, student_id)
     if sub["status"] != "analyzed":
-        flash("This student's work has not been analyzed yet.")
+        flash(i18n.t("msg.not_analyzed_yet"))
         return redirect(url_for("assignments.capture", assignment_id=assignment_id, student_id=student_id))
     results = query(
         "SELECT detector AS name, description, score, error, source FROM submission_results "
@@ -793,7 +794,7 @@ def save_transcript(assignment_id, student_id):
         abort(400)
     text = (request.form.get("text") or "").strip()
     if not text:
-        flash("The transcript cannot be empty.")
+        flash(i18n.t("msg.transcript_not_empty"))
     elif len(text) > MAX_TRANSCRIPT_CHARS:
         return apology(f"Text is limited to {MAX_TRANSCRIPT_CHARS:,} characters.", 400)
     else:
@@ -808,5 +809,5 @@ def save_transcript(assignment_id, student_id):
             current_app.config["DETECTORS"],
             selected_custom_detectors(assignment_id),
         )
-        flash("Transcript saved and re-analyzed." if ok else message)
+        flash(i18n.t("msg.transcript_reanalyzed") if ok else message)
     return redirect(url_for("assignments.student_report", assignment_id=assignment_id, student_id=student_id))

@@ -13,7 +13,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field-group">
             <label for="name">{{ t('classroom.name_label') }}</label>
-            <input id="name" name="name" type="text" value="{{ request.form.get('name', '') }}" placeholder="e.g. AP English Lit" required>
+            <input id="name" name="name" type="text" value="{{ request.form.get('name', '') }}" placeholder="{{ t('classroom.name_placeholder') }}" required>
         </div>
         <div class="field-group">
             <label for="school_year">{{ t('classroom.year_label') }} <span class="field-hint">{{ t('common.optional') }}</span></label>
