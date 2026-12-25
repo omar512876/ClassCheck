@@ -30,6 +30,22 @@ class HealthCheckTests(unittest.TestCase):
         self.assertTrue(response.headers["Content-Type"].startswith("text/plain"))
         query.assert_not_called()
 
+    def test_db_healthz_runs_one_query_without_login(self):
+        client = project_app.app.test_client()
+        with patch.object(project_app, "query") as query:
+            response = client.get("/db-healthz")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_data(as_text=True), "ok")
+        query.assert_called_once_with("SELECT 1")
+
+    def test_db_healthz_reports_database_failure(self):
+        client = project_app.app.test_client()
+        with patch.object(project_app, "query", side_effect=RuntimeError("down")):
+            response = client.get("/db-healthz")
+
+        self.assertEqual(response.status_code, 503)
+
     def test_missing_url_uses_the_existing_error_page(self):
         response = project_app.app.test_client().get("/no-such-page")
 

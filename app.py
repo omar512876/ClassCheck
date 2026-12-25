@@ -304,6 +304,22 @@ def healthz():
     return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
+@app.route("/db-healthz")
+def db_healthz():
+    """Keep-alive probe: one real database query, no login, no data returned.
+
+    Supabase's free-plan pause rule counts user database activity, not page
+    loads, so the daily keep-alive check hits this instead of /login.
+    Kept separate from /healthz so a database outage never fails the
+    container liveness probe.
+    """
+    try:
+        query("SELECT 1")
+    except Exception:
+        return "db unavailable", 503, {"Content-Type": "text/plain; charset=utf-8"}
+    return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.errorhandler(413)
 def too_large(_error):
     return apology(i18n.t("errors.413"), 413)
