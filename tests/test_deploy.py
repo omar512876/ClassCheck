@@ -199,6 +199,20 @@ class ContainerAssetTests(unittest.TestCase):
         self.assertIn("type=gha", workflow)
         self.assertIn("packages: write", workflow)
 
+    def test_workflows_pin_actions_and_deploy_with_azure_cli(self):
+        import re
+
+        for name in ("build.yml", "azure-deploy.yml"):
+            text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            uses = re.findall(r"uses:\s*([^\s#]+)", text)
+            self.assertTrue(uses, name)
+            for action in uses:
+                self.assertRegex(action, r"^[^@]+@[0-9a-f]{40}$", f"{name}: {action}")
+
+        deploy = (ROOT / ".github" / "workflows" / "azure-deploy.yml").read_text(encoding="utf-8")
+        self.assertIn("az containerapp update", deploy)
+        self.assertNotIn("container-apps-deploy-action", deploy)
+
 
 if __name__ == "__main__":
     unittest.main()

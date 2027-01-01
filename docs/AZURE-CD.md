@@ -26,9 +26,11 @@ credential current. Do not commit registry tokens to the repository.
    the federated credential `classcheck-github-production` on app
    registration `classcheck-github-deploy` (GitHub ID-based subject for the
    `Production` environment).
-3. Deploys with `azure/container-apps-deploy-action@v1`, pinned to a commit
-   SHA, which creates a new Container Apps revision pulling the latest GHCR
-   image.
+3. Deploys with the Azure CLI (`az containerapp update`) using the OIDC
+   login session, creating a new Container Apps revision tagged with the
+   commit suffix and pulling the latest GHCR image. The workflow does not use
+   `azure/container-apps-deploy-action` because that action internally calls
+   unpinned actions, which the repository's SHA-pinning policy rejects.
 
 GitHub environment secrets (Production environment):
 `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.

@@ -26,8 +26,11 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy Container App
-        uses: azure/container-apps-deploy-action@29ee19866ec987ededd70b8412d9ee241a9102d1 # v1
-        with:
-          resourceGroup: classcheck-rg
-          containerAppName: classcheck
-          imageToDeploy: ghcr.io/omar512876/classcheck:latest
+        shell: bash
+        run: |
+          az containerapp update \
+            --resource-group classcheck-rg \
+            --name classcheck \
+            --image ghcr.io/omar512876/classcheck:latest \
+            --revision-suffix "git-${GITHUB_SHA::7}" \
+            --output none
