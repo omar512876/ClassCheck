@@ -48,4 +48,6 @@ Student names and confirmed work text are stored in your database. Photos are re
 
 ## License
 
+ClassCheck is released under the [PolyForm Noncommercial License 1.0.0](LICENSE), with an additional name and logo clause. You may use, copy, modify and share it for noncommercial purposes. Commercial use requires prior written permission. The ClassCheck name, logo and mascot artwork may not be used to endorse or promote another product or service without prior written permission. See [NOTICE.md](NOTICE.md) for earlier MIT-licensed versions.
+
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for model and library licences.

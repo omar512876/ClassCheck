@@ -1,8 +1,9 @@
 # Third-party notices & sub-processors
 
-ClassCheck (private edition, all rights reserved — see `LICENSE`) uses
-the third-party components and services below. Keep this file current
-whenever a dependency, font, model or service is added or removed.
+ClassCheck (see `LICENSE` — PolyForm Noncommercial License 1.0.0 with a name
+and logo clause) uses the third-party components and services below. Keep
+this file current whenever a dependency, font, model or service is added or
+removed.
 
 ## Services that process data (sub-processors)
 
@@ -32,8 +33,9 @@ No advertising, analytics or tracking SDKs are used. Data is not sold.
 | cryptography | Apache-2.0 / BSD | Encryption of custom-detector API keys |
 | python-dotenv | BSD-3-Clause | Environment configuration |
 | gunicorn | MIT | Production server |
+| three.js (`static/vendor/three.min.js`) | MIT | Interactive 3D classroom view; licence text alongside the file |
 | Familjen Grotesk, Kalam, Patrick Hand fonts | SIL Open Font License 1.1 (via Google Fonts) | Interface typography |
-| Logo / mascot artwork (`static/img/`) | Project artwork — all rights reserved with ClassCheck | Do not reuse outside ClassCheck without permission |
+| Logo / mascot artwork (`static/img/`) | Project artwork — not licensed for reuse (see `LICENSE`, "Name and Logo") | Do not reuse the ClassCheck name or logo without permission |
 
 Licence texts are available from each project's repository / package
 metadata. This list is a good-faith inventory, not legal advice;

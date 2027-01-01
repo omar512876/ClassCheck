@@ -1,6 +1,6 @@
 # Editions: inventory and deviation log
 
-This private repository is the flagship **ClassCheck** product. A lean public
+This repository holds the flagship **ClassCheck** product. A lean public
 edition, **AI All-in-One Detector**, is built from this codebase in a sibling
 directory. The two stay as close as possible so fixes can be carried over;
 every deliberate difference is listed under *Deviations* below.
@@ -18,7 +18,7 @@ every deliberate difference is listed under *Deviations* below.
 | `.vscode/settings.json` | Private-only | Local editor settings. |
 | `DEPLOY.md` | Private-only | Azure deployment guide naming the live site. |
 | `Dockerfile` | Core | Container build (public drops Tesseract when OCR is removed). |
-| `LICENSE` | Diverges | MIT text in public; all-rights-reserved in private (see NOTICE.md). |
+| `LICENSE` | Diverges | MIT text in public; PolyForm Noncommercial 1.0.0 with name/logo clause here (see NOTICE.md). |
 | `NOTICE.md` | Private-only | Split/housekeeping documentation. |
 | `README.md` | Private-only | Private product README (public one is rewritten). |
 | `analysis_runs.py` | Private-only | Versioned analysis runs for stored submissions. |
@@ -185,7 +185,7 @@ Generated from the actual file diff: 55 removed, 26 modified, 10 added in the pu
 |---|---|
 | `.env.example` | Placeholders for LLM judge, plugin flag and optional-auth variables; no private values. |
 | `Dockerfile` | Tesseract packages removed (no OCR pipeline). |
-| `LICENSE` | Restored MIT text (the private edition is all-rights-reserved; see NOTICE.md). |
+| `LICENSE` | Restored MIT text (this edition uses PolyForm Noncommercial with a name/logo clause; see NOTICE.md). |
 | `README.md` | Rewritten for developers (quick start, BYO AI, plugins, limitations). |
 | `app.py` | Classroom/assignment/report routes removed; analyze gated on optional auth; judge and plugins wired into DETECTORS; `python app.py` entry point; production-env check reduced to SECRET_KEY. |
 | `i18n.py` | Private-only keys stripped; brand/teacher wording neutralised; analyze.tagline added. |
