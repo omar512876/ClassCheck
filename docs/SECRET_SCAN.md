@@ -32,3 +32,14 @@ committed.
 
 A `.gitleaks.toml` (default rules, test/example paths allowlisted) and a
 gitleaks CI job now guard future pushes and pull requests.
+
+## Pre-public re-scan (1 January 2027)
+
+Before changing repository visibility, every blob reachable from all local
+refs (156 paths, 137 text blobs) was scanned again for JWT-shaped strings,
+`sk-`/`sk_live`-style keys, private key blocks, AWS access key ids, GitHub and
+Slack tokens, credential-bearing Postgres URLs and generic secret assignments.
+No suspicious values were found. The only env/key-like path ever tracked is
+`.env.example`; no `.env`, `.pem`, `.key` or credential file has ever been
+committed. GitHub secret-scanning alerts were not available while the
+repository was private, so GitHub's own scanning will start once it is public.

@@ -741,6 +741,26 @@ class SnapshotAndExportTests(unittest.TestCase):
         self.assertEqual(render.call_count, 2)
         self.assertEqual(render.call_args.kwargs["report"], entries[1][3])
 
+    def test_snapshot_lookup_enforces_expiry_in_sql(self):
+        payload = {
+            "header": {"title": "English 10", "scope": "class", "context": {}},
+            "summary": {}, "breakdown": {}, "items": [], "meta": {},
+        }
+        db = FakeDB(("report_snapshots", [{
+            "id": 1, "scope": "class", "scope_id": 9, "title": "English 10",
+            "payload": payload, "share_token": "token",
+            "created_at": datetime.now(timezone.utc),
+        }]))
+        with (
+            patch.object(reports, "query", db),
+            patch.object(reports, "render_template", return_value="ok"),
+        ):
+            response = project_app.app.test_client().get("/reports/snapshot/token")
+        self.assertEqual(response.status_code, 200)
+        sql, params, _ = db.calls[0]
+        self.assertIn("created_at > now()", sql)
+        self.assertEqual(params, ("token", 30))
+
     def test_create_snapshots_inserts_all_rows_once(self):
         entries = [
             ("a.html", "student", 1, {"header": {"title": "Alice"}}),

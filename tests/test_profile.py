@@ -3,6 +3,8 @@ import re
 import unittest
 from unittest.mock import patch
 
+import psycopg2
+
 from detectors.bert_classifier import DistilBertDetector
 from detectors.perplexity import Perplexity
 from supabase_auth import SupabaseAuthError
@@ -225,7 +227,7 @@ class ProfileRouteTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertEqual(session["user_id"], 17)
 
-    def test_delete_removes_supabase_user_then_local_account_data(self):
+    def test_delete_removes_local_account_data_then_supabase_user(self):
         token = self.csrf_token()
         operations = []
 
@@ -251,16 +253,39 @@ class ProfileRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.location, "/login?account_deleted=complete")
+        self.assertEqual(operations[0][0], "database")
+        self.assertEqual(operations[0][1][0][0].strip().split()[2], "report_rollups")
         self.assertEqual(
-            operations[0],
-            ("auth", self.teacher["supabase_user_id"]),
+            [statement[0].strip().split()[2] for statement in operations[0][1][1:]],
+            ["students", "classrooms", "teachers"],
         )
         self.assertEqual(
-            [statement[0].strip().split()[2] for statement in operations[1][1]],
-            ["students", "classrooms", "teachers"],
+            operations[1],
+            ("auth", self.teacher["supabase_user_id"]),
         )
         with self.client.session_transaction() as session:
             self.assertNotIn("user_id", session)
+
+    def test_local_cleanup_failure_keeps_auth_account_and_session(self):
+        token = self.csrf_token()
+        with (
+            patch.object(project_app, "query", return_value=[self.teacher]),
+            patch.object(project_app, "delete_auth_user") as delete_auth_user,
+            patch.object(project_app, "execute_many", side_effect=psycopg2.Error("down")),
+        ):
+            response = self.client.post(
+                "/profile/delete",
+                data={
+                    "csrf_token": token,
+                    "confirm_delete": "yes",
+                    "confirm_username": self.teacher["name"],
+                },
+            )
+
+        self.assertEqual(response.status_code, 503)
+        delete_auth_user.assert_not_called()
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_id"], 17)
 
     def test_delete_cleans_local_data_if_supabase_user_is_already_gone(self):
         token = self.csrf_token()
@@ -286,7 +311,7 @@ class ProfileRouteTests(unittest.TestCase):
         self.assertEqual(response.location, "/login?account_deleted=complete")
         execute_many.assert_called_once()
 
-    def test_supabase_delete_failure_keeps_local_data_and_session(self):
+    def test_supabase_delete_failure_after_local_cleanup_reports_and_clears_session(self):
         token = self.csrf_token()
         with (
             patch.object(project_app, "query", return_value=[self.teacher]),
@@ -307,9 +332,9 @@ class ProfileRouteTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 503)
-        execute_many.assert_not_called()
+        execute_many.assert_called_once()
         with self.client.session_transaction() as session:
-            self.assertEqual(session["user_id"], 17)
+            self.assertNotIn("user_id", session)
 
     def test_profile_shows_appearance_options_with_current_default(self):
         with patch.object(project_app, "query", return_value=[self.teacher]):

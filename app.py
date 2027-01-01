@@ -1,5 +1,7 @@
 import os
 import re
+import threading
+import time
 from datetime import timedelta
 import uuid
 from dotenv import load_dotenv
@@ -208,6 +210,9 @@ def set_security_headers(response):
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
+    # Student data and signed-in pages must never sit in a shared-browser cache.
+    if session.get("user_id") or request.endpoint == "reports.snapshot":
+        response.headers.setdefault("Cache-Control", "no-store")
     return response
 
 
@@ -304,6 +309,11 @@ def healthz():
     return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
+DB_HEALTHZ_CACHE_SECONDS = 30
+_db_healthz_lock = threading.Lock()
+_db_healthz_ok_until = 0.0
+
+
 @app.route("/db-healthz")
 def db_healthz():
     """Keep-alive probe: one real database query, no login, no data returned.
@@ -311,12 +321,18 @@ def db_healthz():
     Supabase's free-plan pause rule counts user database activity, not page
     loads, so the daily keep-alive check hits this instead of /login.
     Kept separate from /healthz so a database outage never fails the
-    container liveness probe.
+    container liveness probe. Successful checks are cached briefly so a
+    public flood cannot open one database connection per request.
     """
-    try:
-        query("SELECT 1")
-    except Exception:
-        return "db unavailable", 503, {"Content-Type": "text/plain; charset=utf-8"}
+    global _db_healthz_ok_until
+    with _db_healthz_lock:
+        if time.monotonic() < _db_healthz_ok_until:
+            return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
+        try:
+            query("SELECT 1")
+        except Exception:
+            return "db unavailable", 503, {"Content-Type": "text/plain; charset=utf-8"}
+        _db_healthz_ok_until = time.monotonic() + DB_HEALTHZ_CACHE_SECONDS
     return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
@@ -1025,15 +1041,24 @@ def delete_account():
             409,
         )
 
-    try:
-        delete_auth_user(supabase_user_id)
-    except SupabaseAuthError as error:
-        if error.status != 404:
-            return auth_error_response(error, "delete_account")
-
+    teacher_id = session["user_id"]
     try:
         execute_many(
             [
+                (
+                    """
+                    DELETE FROM report_rollups
+                    WHERE (scope = 'student' AND scope_id IN (
+                              SELECT s.id FROM students s
+                              JOIN classrooms c ON c.id = s.classroom_id
+                              WHERE c.teacher_id = %s))
+                       OR (scope = 'assignment' AND scope_id IN (
+                              SELECT id FROM assignments WHERE teacher_id = %s))
+                       OR (scope = 'class' AND scope_id IN (
+                              SELECT id FROM classrooms WHERE teacher_id = %s))
+                    """,
+                    (teacher_id, teacher_id, teacher_id),
+                ),
                 (
                     """
                     DELETE FROM students
@@ -1041,22 +1066,27 @@ def delete_account():
                         SELECT id FROM classrooms WHERE teacher_id = %s
                     )
                     """,
-                    (session["user_id"],),
+                    (teacher_id,),
                 ),
-                ("DELETE FROM classrooms WHERE teacher_id = %s", (session["user_id"],)),
-                ("DELETE FROM teachers WHERE id = %s", (session["user_id"],)),
+                ("DELETE FROM classrooms WHERE teacher_id = %s", (teacher_id,)),
+                ("DELETE FROM teachers WHERE id = %s", (teacher_id,)),
             ]
         )
     except psycopg2.Error:
-        app.logger.exception(
-            "Local account cleanup failed after Supabase account deletion"
-        )
-        session.clear()
+        app.logger.exception("Local account cleanup failed")
         return apology(
-            "Your account can no longer sign in, but we could not finish deleting its "
-            "associated data. Contact support.",
+            "We could not delete your account data. Nothing was changed; please try again.",
             503,
         )
+
+    # Delete local data first: if this half fails, the teacher can still sign in
+    # and retry instead of leaving orphaned student data behind a dead login.
+    try:
+        delete_auth_user(supabase_user_id)
+    except SupabaseAuthError as error:
+        if error.status != 404:
+            session.clear()
+            return auth_error_response(error, "delete_account")
 
     session.clear()
     return redirect("/login?account_deleted=complete")

@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class HealthCheckTests(unittest.TestCase):
+    def setUp(self):
+        project_app._db_healthz_ok_until = 0.0
+
     def test_healthz_returns_ok_without_login_or_database(self):
         client = project_app.app.test_client()
         with patch.object(project_app, "query") as query:
@@ -45,6 +48,15 @@ class HealthCheckTests(unittest.TestCase):
             response = client.get("/db-healthz")
 
         self.assertEqual(response.status_code, 503)
+
+    def test_db_healthz_caches_success_so_floods_do_not_hit_the_database(self):
+        client = project_app.app.test_client()
+        with patch.object(project_app, "query", return_value=[]) as query:
+            first = client.get("/db-healthz")
+            second = client.get("/db-healthz")
+
+        self.assertEqual((first.status_code, second.status_code), (200, 200))
+        query.assert_called_once_with("SELECT 1")
 
     def test_missing_url_uses_the_existing_error_page(self):
         response = project_app.app.test_client().get("/no-such-page")
@@ -134,6 +146,16 @@ class SessionAndProxyTests(unittest.TestCase):
             self.assertTrue(project_app.env_flag("COOKIE_SECURE"))
         with patch.dict(os.environ, {"COOKIE_SECURE": "0"}):
             self.assertFalse(project_app.env_flag("COOKIE_SECURE"))
+
+    def test_signed_in_pages_are_not_stored_by_shared_browser_caches(self):
+        client = project_app.app.test_client()
+        with client.session_transaction() as session:
+            session["user_id"] = 4
+        with patch.object(project_app, "query", return_value=[]):
+            response = client.get("/analyze")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
 
 
 class ProductionEnvTests(unittest.TestCase):

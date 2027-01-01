@@ -351,8 +351,9 @@ def snapshot(token):
         abort(404)
     rows = query(
         "SELECT id, scope, scope_id, title, payload, share_token, created_at "
-        "FROM report_snapshots WHERE share_token = %s",
-        (token,),
+        "FROM report_snapshots WHERE share_token = %s "
+        "AND created_at > now() - (%s * interval '1 day')",
+        (token, SNAPSHOT_MAX_AGE.days),
     )
     if not rows:
         abort(404)
