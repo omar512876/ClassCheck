@@ -25,18 +25,6 @@ Create a class, add students and assignments, then type in or photograph each st
 - [Login](docs/images/login.png)
 - [Quick check](docs/images/quick-check.png)
 
-## Quick start
-
-```bash
-python -m venv .venv
-pip install -r requirements.txt
-cp .env.example .env   # fill in your keys — see docs/TECHNICAL.md
-flask --app app run
-```
-
-First run downloads the two checker models (a few minutes, internet needed). After that it works from cache.
-
-Deploying? See [DEPLOY.md](DEPLOY.md). Deep technical detail (detectors, auth, migrations, privacy of student data) lives in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## Built with
 
