@@ -36,9 +36,10 @@ Cache Storage is not keyed by user, so the service worker is default-deny:
 ## Requirements
 
 - **HTTPS is mandatory** for installation and service workers (localhost
-  works for development). On Azure this is the "HTTPS Only" setting in
-  `DEPLOY.md` step 5; a custom domain needs its managed certificate
-  (step 11). No extra environment variables or secrets are needed.
+  works for development). On Azure Container Apps, enable HTTPS/ingress on the
+  Container App and bind the custom domain with a managed certificate (see
+  `docs/AZURE-CD.md` and `DEPLOY.md`). No extra environment variables or
+  secrets are needed.
 
 ## Verify after deploying
 

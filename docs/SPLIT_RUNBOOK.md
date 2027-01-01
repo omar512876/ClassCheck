@@ -1,4 +1,11 @@
-# Split runbook (owner only, manual steps)
+# Split runbook (owner only, historical)
+
+> **Status (1 January 2027):** The split was done while this repository was
+> private. ClassCheck is now a public repository under the PolyForm
+> Noncommercial License 1.0.0 (see `LICENSE`), while the GHCR image package
+> stays private and the Azure Container App pulls it with registry
+> credentials. Keep this file as a record of the split; do not re-run steps 4
+> or 5 now that the repository is public.
 
 Do these in order. Nothing here is automated; each step is performed by the
 owner in the browser. Stop and verify the site after each risky step before

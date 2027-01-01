@@ -1,98 +1,91 @@
-# Deploying ClassCheck to Azure App Service
+# Deploying ClassCheck to Azure Container Apps
 
-This guide is written for a first deployment through the Azure portal. You do
-not need to run any Azure command: everything is clicked in the portal. The
-application image is built by GitHub Actions, so the only commands you run are
-locally (or not at all).
+ClassCheck runs as one Linux container on **Azure Container Apps** behind
+HTTPS at <https://www.classcheck.me>. Deployment is automatic from GitHub
+Actions; you should not need to run any Azure command by hand.
 
 What gets deployed:
 
-- one Linux container with Python, CPU-only PyTorch, Tesseract and both detector
-  models baked in;
-- the image is published to GitHub Container Registry as
-  `ghcr.io/<your-github-username>/classcheck:latest`;
-- Azure App Service (Basic **B2**) runs it behind Azure's HTTPS;
-- Supabase stays the database and the authentication provider.
+- one Linux container with Python, CPU-only PyTorch, Tesseract and both
+  detector models baked in (see `Dockerfile`);
+- the image is published to GitHub Container Registry (GHCR) as
+  `ghcr.io/omar512876/classcheck:latest`;
+- Azure Container App `classcheck` in resource group `classcheck-rg` runs it
+  with the custom domain `www.classcheck.me`;
+- Supabase stays the database and authentication provider.
 
 The first build takes a while (it downloads PyTorch and both models). Later
 builds reuse the GitHub Actions cache.
 
----
+## Repository and package visibility
 
-## 1. Pull the image from a private registry
+- **The source repository is public** and released under the PolyForm
+  Noncommercial License 1.0.0 (see `LICENSE`).
+- **The GHCR container package `classcheck` stays private.** Public repository
+  visibility does not make the package public. The Container App is configured
+  with registry credentials for `ghcr.io` so it can pull the private image.
+  Keeping the package private is recommended.
+- If you ever change the package to public (GitHub profile -> Packages ->
+  `classcheck` -> Package settings), the Container App can pull it without
+  registry credentials; you may then remove the stored registry token. Never
+  commit that token to the repository.
 
-This repository and its container package are **private**. Azure pulls the
-image with registry credentials instead of relying on a public package:
+Because the repository is public, standard GitHub-hosted Actions minutes for
+builds and tests are not billed against the private-repository allowance. The
+workflows still run on `ubuntu-latest` and only trusted pushes to `main` can
+publish the image or deploy.
 
-1. Create a **classic** GitHub personal access token with only the
-   `read:packages` scope. Note its expiry date and add a reminder to renew it
-   before it lapses — when it expires, Azure can no longer pull new images.
-2. In the Azure Web App container settings (step 3) enter registry
-   `ghcr.io`, your GitHub username, and that token.
-3. Only switch the package to **private** after Azure has the credentials,
-   has restarted successfully with them, and the site is verified working
-   (GitHub profile → **Packages** → `classcheck` → **Package settings** →
-   **Change visibility**). Until then the pull may still work anonymously;
-   switching too early would break it.
+## Automatic build and deploy
 
-The `.dockerignore` file keeps `.env` and every other local file out of the
-image, so the package itself contains no secrets.
+`.github/workflows/build.yml` ("Build and publish") runs on pushes to `main`,
+pull requests, and manual dispatch:
 
-## 2. Create the Web App in Azure
+1. Runs the test suite.
+2. Runs gitleaks.
+3. Builds the Docker image and, only for non-pull-request pushes, publishes
+   `ghcr.io/omar512876/classcheck:latest` and the commit SHA tag.
 
-1. Sign in to the [Azure portal](https://portal.azure.com) with the account that
-   has the "Azure for Students" subscription.
-2. **Create a resource** → search for **Web App** → **Create**.
-3. Fill in the **Basics** tab:
-   - **Subscription**: `Azure for Students`.
-   - **Resource group**: **Create new**, for example `classcheck-rg`.
-   - **Name**: something unique, for example `classcheck-omar`. This becomes
-     `https://classcheck-omar.azurewebsites.net`.
-   - **Publish**: **Container**.
-   - **Operating System**: **Linux**.
-   - **Region**: a region allowed by the student subscription and close to your
-     users (for example `West Europe`).
-   - **Pricing plan**: **Basic B2** (2 vCPU, 3.5 GB RAM). The two models need
-     roughly 1.5 GB, so B1 (1.75 GB) is risky; you can try B1 later after
-     measuring memory (step 8).
-4. Continue to the **Container** tab (or create the app and open
-   **Deployment Center** → **Settings**).
+`.github/workflows/azure-deploy.yml` ("Deploy to Azure") runs after a
+successful **push** build on `main` in this repository, or manually:
 
-## 3. Container settings
+1. Signs in to Azure with OIDC using the GitHub `Production` environment
+   secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
+2. Deploys the new image revision to the `classcheck` Container App.
 
-1. **Image Source**: **Other container registries**.
-2. **Access type**: **Private**.
-3. **Registry server**: `https://ghcr.io`.
-4. **Username**: your GitHub username. **Password**: the classic
-   `read:packages` token from step 1.
-5. **Image and tag**: `<your-github-username>/classcheck:latest`
-   (for example `omar512876/classcheck:latest`). The username must be lowercase.
-6. Save, then open **Overview** → **Restart** to start pulling the image.
-   Verify the site loads, and only then make the package private (step 1).
+The `Production` environment is restricted to the `main` branch and the
+Azure app registration's federated credential is tied to that environment.
+Fork pull requests cannot push an image or trigger a deployment. Workflow
+actions are pinned to full commit SHAs, and the repository requires
+SHA-pinned actions.
 
-## 4. Environment variables (app settings)
+See [docs/AZURE-CD.md](docs/AZURE-CD.md) for the exact resource names and the
+manual redeploy/verification steps.
 
-Open **Settings** → **Environment variables** (older portals: **Configuration** →
-**Application settings**) and add each row as a separate app setting. These
-values are typed into the portal; never commit them to the repository.
+## Azure Container App settings
+
+These are configured on the Container App in the Azure portal (or by whatever
+IaC you use). Values marked secret should be stored as Container App secrets,
+not as plain environment values in the repository.
 
 | Name | Value |
 | --- | --- |
-| `WEBSITES_PORT` | `8000` |
-| `WEBSITES_CONTAINER_START_TIME_LIMIT` | `600` |
+| Ingress target port | `8000` |
 | `APP_ENV` | `production` |
 | `SECRET_KEY` | a long random value (see below) |
 | `DETECTOR_SECRET_KEY` | a Fernet key (see below) |
 | `DATABASE_URL` | Supabase **pooler** connection string, with `sslmode=require` |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | the Supabase anon/public key (or `SUPABASE_PUBLISHABLE_KEY`) |
-| `APP_BASE_URL` | `https://<your-app-name>.azurewebsites.net` |
-| `SUPABASE_AUTH_REDIRECT_URL` | `https://<your-app-name>.azurewebsites.net/login` |
+| `APP_BASE_URL` | `https://www.classcheck.me` |
+| `SUPABASE_AUTH_REDIRECT_URL` | `https://www.classcheck.me/login` |
 | `COOKIE_SECURE` | `1` |
 | `SUPABASE_SERVICE_ROLE_KEY` | optional: enables account deletion; keep it server-side |
+| `LEGAL_OPERATOR_NAME` | operator name shown on policy pages |
+| `LEGAL_CONTACT_EMAIL` | privacy/security contact shown on policy pages |
+| `LEGAL_OPERATOR_ADDRESS` | optional operator address |
+| `ALLOW_INSECURE_DETECTOR_URLS` | `0` in production |
 
-Generate the two secrets locally (do not paste them into a file that is
-committed):
+Generate the two secrets locally (never commit them):
 
 ```powershell
 python -c "import secrets; print(secrets.token_hex(32))"
@@ -101,112 +94,66 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 The first command is `SECRET_KEY`; the second is `DETECTOR_SECRET_KEY`.
 `APP_ENV=production` makes the app refuse to start if a required variable is
-missing, so a misconfigured container fails fast with a clear log message
-instead of failing on the first request.
+missing, so a misconfigured revision fails fast with a clear log message
+instead of failing on the first request. `COOKIE_SECURE` is also forced on
+automatically when `APP_ENV=production`.
 
 `DATABASE_URL` should be the Supabase **connection pooler** URL (Project
-Settings → Database → Connection string → URI), with `sslmode=require`
+Settings -> Database -> Connection string -> URI), with `sslmode=require`
 appended. Do not use the direct connection string in a container platform.
 
-## 5. General settings
+Run the SQL files in `migrations/` in order against the database before
+deploying a version that needs them (they are documented in
+[docs/TECHNICAL.md](docs/TECHNICAL.md)).
 
-Open **Settings** → **Configuration** → **General settings**:
+## Health checks
 
-- **Always On**: **On** (otherwise the app is unloaded and has to reload the
-  models on the next request).
-- **HTTPS Only**: **On**.
-- **Minimum inbound TLS version**: **1.2**.
-- **Health check path**: `/healthz`.
+- `/healthz` returns plain `ok` without touching the database or the models.
+  Use it for the Container App liveness/readiness probe.
+- `/db-healthz` runs one `SELECT 1` query and keeps the Supabase free-plan
+  database active. It is public so an external daily keep-alive check can call
+  it without logging in; successful checks are cached briefly to prevent
+  connection flooding. Do not use it as the container liveness probe.
 
-Save. The health check returns plain `ok` without touching the database or the
-models.
-
-## 6. Supabase URL configuration
+## Supabase URL configuration
 
 Email confirmation and password-reset links must point at the deployed site.
 
-1. Supabase dashboard → **Authentication** → **URL Configuration**.
-2. **Site URL**: `https://<your-app-name>.azurewebsites.net`.
+1. Supabase dashboard -> **Authentication** -> **URL Configuration**.
+2. **Site URL**: `https://www.classcheck.me`.
 3. **Redirect URLs**: add
-   - `https://<your-app-name>.azurewebsites.net/login`
-   - `https://<your-app-name>.azurewebsites.net/password-reset`
+   - `https://www.classcheck.me/login`
+   - `https://www.classcheck.me/password-reset`
 
-Keep the localhost URLs as well if you still develop locally.
+Keep the localhost URLs as well if you still develop locally. Keep
+**Confirm email** enabled. Set `APP_BASE_URL` and
+`SUPABASE_AUTH_REDIRECT_URL` to the same public HTTPS values.
 
-## 7. Logs and updates
+## Updating and redeploying
 
-**See the logs.** Web App → **Monitoring** → **Log stream**. This shows the
-container output. On startup you should see the models loading, then gunicorn
-listening on `0.0.0.0:8000`. If the container never starts, check
-`WEBSITES_PORT` (must be `8000`) and `WEBSITES_CONTAINER_START_TIME_LIMIT`.
+Push a commit to `main`. Wait for **Build and publish** and then **Deploy to
+Azure** in the GitHub Actions tab to finish; the deploy workflow creates a new
+Container Apps revision pulling the new `latest` image. Check
+<https://www.classcheck.me/healthz>.
 
-**Read startup problems.** Open **Deployment Center** → **Logs** to see image
-pull and container start errors. A missing environment variable appears in the
-log stream as `Missing required production environment variables: ...`.
+Manual redeploy: run **Deploy to Azure** from the Actions tab, or in Azure
+portal open Container App `classcheck` -> Revisions and replicas -> **Create
+new revision** (pulls the current `:latest` image).
 
-**Update the app.** Push a commit to `main`, wait for the **Build and publish**
-workflow in the GitHub **Actions** tab to finish, then in Azure open the Web App
-and click **Restart** so it pulls the new `latest` image.
-
-**First deployment.** After creating the Web App, the first workflow run must
-finish and the registry credentials from step 1 must be saved, otherwise the
-pull fails with an authentication or "manifest unknown" error.
-
-**Actions minutes.** Private repositories have a limited pool of GitHub
-Actions minutes. The Student Developer Pack plan raises that limit; keep an
-eye on the Actions usage page if builds start being cancelled.
-
-## 8. Memory check
-
-1. Web App → **Monitoring** → **Metrics**.
-2. Metric: **Memory working set**. Aggregation: **Max**. Watch it for a few
-   days under normal use.
-3. If it stays below about 60% of the plan, try **B1** (1.75 GB) to save cost.
-   If the app restarts on its own under load, move up to **B3** or reduce the
-   gunicorn threads (currently 4).
-4. A memory restart usually appears as a restart in **Activity log** and a gap
-   in the log stream. The app intentionally runs **one** gunicorn worker so the
-   models are loaded once; do not raise the worker count.
-
-## 9. Cost safety
-
-1. **Cost Management + Billing** → **Budgets** → **Add**. Create a budget for
-   the resource group with alerts at 50% and 80% of your credit.
-2. Stopping the Web App does **not** stop the App Service **plan** from billing.
-   When you are not demoing, scale the plan down or delete the plan (check
-   Azure's current billing documentation before relying on this).
-3. The student credit expires; note the expiry date.
-
-## 10. Troubleshooting
+## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| Container does not start | `WEBSITES_PORT=8000`, log stream, `WEBSITES_CONTAINER_START_TIME_LIMIT=600`, image name/tag lowercase, registry credentials present and the `read:packages` token not expired |
-| App restarts under load / 502 after a while | Memory: check **Memory working set**, move B2 → B3, keep one worker |
+| Container does not start | Container App logs, ingress target port `8000`, missing production environment variables in the log message, `SESSION`/secret values present |
+| Image pull fails | The GHCR package is private and the Container App's registry credentials are missing or expired (`read:packages`), or the image tag is wrong; verify with a manual new revision |
+| App restarts under load / 502 after a while | Memory: keep one gunicorn worker (models load once); raise Container App CPU/memory if needed |
 | Database connection errors | Use the Supabase **pooler** URL with `sslmode=require`; verify the password is URL-encoded |
-| Login works but email links go to localhost | Supabase **Site URL** and **Redirect URLs** (step 6); `APP_BASE_URL` and `SUPABASE_AUTH_REDIRECT_URL` must use the Azure HTTPS URL |
+| Login works but email links go to localhost | Supabase **Site URL** and **Redirect URLs**; `APP_BASE_URL` and `SUPABASE_AUTH_REDIRECT_URL` must use `https://www.classcheck.me` |
 | Login succeeds but the session does not stick | `COOKIE_SECURE=1` requires HTTPS; use the `https://` URL, not `http://` |
-| Page works but styles or mascot are missing | The app must be served at the site root; check `/static/styles.css` in the browser and the log stream |
-| Password reset says it is not configured | Set `APP_BASE_URL` and allowlist `/password-reset` in Supabase |
+| Password reset says it is not configured | Set `APP_BASE_URL`, allowlist `/password-reset` in Supabase, and set `SUPABASE_AUTH_REDIRECT_URL` |
 | Account deletion unavailable | Set `SUPABASE_SERVICE_ROLE_KEY` (optional feature) |
 | Photo upload says OCR failed | The image must contain Tesseract; the provided Dockerfile installs `tesseract-ocr` and `tesseract-ocr-eng` |
-
-## 11. Optional: custom domain
-
-The GitHub Student Developer Pack includes a free domain from Name.com or
-Namecheap.
-
-1. Register the domain through the pack and point it at Azure (the provider
-   gives you the DNS records; in Azure, Web App → **Custom domains** → **Add
-   custom domain** shows the exact values).
-2. Add the `CNAME` (or `A`/`TXT` for the root) records at the registrar.
-3. In Azure, Web App → **Custom domains** → **Add custom domain** → verify.
-4. Web App → **TLS/SSL settings** → **Create App Service Managed Certificate**
-   (free) → bind it to the domain.
-5. Update `APP_BASE_URL` and `SUPABASE_AUTH_REDIRECT_URL` to the new domain and
-   add it to Supabase's Site URL and Redirect URLs.
-
----
+| Deploy did not run after a build | It only runs for successful **push** builds on `main` in this repository, or via manual workflow dispatch |
 
 ## Run the same image locally
 
@@ -218,8 +165,6 @@ docker run --rm --env-file .env -p 8000:8000 classcheck
 ```
 
 Then open `http://localhost:8000`.
-
-Notes:
 
 - `.env` must contain all the values the app needs (`SECRET_KEY`,
   `DETECTOR_SECRET_KEY`, `DATABASE_URL`, `SUPABASE_URL`, the Supabase anon key,

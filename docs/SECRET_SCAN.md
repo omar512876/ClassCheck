@@ -41,5 +41,6 @@ refs (156 paths, 137 text blobs) was scanned again for JWT-shaped strings,
 Slack tokens, credential-bearing Postgres URLs and generic secret assignments.
 No suspicious values were found. The only env/key-like path ever tracked is
 `.env.example`; no `.env`, `.pem`, `.key` or credential file has ever been
-committed. GitHub secret-scanning alerts were not available while the
-repository was private, so GitHub's own scanning will start once it is public.
+committed. After the repository became public, GitHub secret scanning and
+push protection were confirmed enabled, along with Dependabot alerts/security
+updates and private vulnerability reporting.

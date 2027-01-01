@@ -46,7 +46,7 @@ I did it this way because the two detectors are very different inside, but the r
 
 ### Deploy
 
-GitHub Actions builds one Linux container image (Python, CPU-only PyTorch, Tesseract and both models baked in) and publishes it to GitHub Container Registry. Azure App Service runs that image behind HTTPS. Follow [DEPLOY.md](DEPLOY.md) for the full click-by-click guide, including the environment variables, Supabase redirect URLs and cost notes. The app is live at <https://www.classcheck.me>.
+GitHub Actions builds one Linux container image (Python, CPU-only PyTorch, Tesseract and both models baked in) and publishes it to GitHub Container Registry. Azure Container Apps runs that image behind HTTPS. Follow [DEPLOY.md](DEPLOY.md) for the deployment settings, environment variables and Supabase redirect URLs; see [docs/AZURE-CD.md](AZURE-CD.md) for the automatic Azure deploy workflow. The app is live at <https://www.classcheck.me>.
 
 Because the models are downloaded during the Docker build, the deployed container starts without Hugging Face network access. Local development still downloads the models on the first run, as described above.
 
